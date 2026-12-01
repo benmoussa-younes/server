@@ -27,6 +27,14 @@ argument_specs:
           `kernel.io_uring_disabled`: 2 disables io_uring for every user, 0
           leaves it available. The product declares 2 because no service it
           ships uses io_uring.
+      hardening_perf_event_paranoid:
+        type: int
+        required: false
+        choices: [-1, 0, 1, 2, 3]
+        description: >-
+          `kernel.perf_event_paranoid`: 3 keeps unprivileged `perf_event_open`
+          to root, the hardened default. A site that samples with `perf`
+          declares 1 and says why. The value is asserted on the running kernel.
       hardening_ip_forward:
         type: int
         required: false

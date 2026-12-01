@@ -19,6 +19,14 @@ hardening_kexec_load_disabled: true
 # and says why in its inventory.
 hardening_io_uring_disabled: 2
 
+# Whether unprivileged `perf_event_open` is allowed. 3 keeps it to root, which
+# is the hardened default: the call reaches the whole kernel and this product
+# declares no profiler. A site that measures with `perf` -- the audit's sampling
+# is one -- declares 1 and says why. The value is declared in the file and
+# asserted on the running kernel, so a kept `90-` drop-in and this declaration
+# agree instead of alternating (measured 2026-12-01 on server-01 and server-02).
+hardening_perf_event_paranoid: 3
+
 # Whether the kernel forwards between interfaces. 0 on a base machine: nothing
 # routes unless a site declares it. A site that runs a VPN endpoint, a router or
 # a NAT gateway sets 1, and declares the matching FORWARD flow in

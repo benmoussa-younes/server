@@ -141,7 +141,7 @@ ansible-playbook -i inventories/acme/hosts.yml benmoussa.server.audit \
 | `journald` | The journal's size and retention. |
 | `keyboard` | The console keyboard, its GRUB copy and the console font. |
 | `shell` | The login shell: umask, history, locale, editor, pager and the login dashboard. |
-| `hardening` | sysctls (including `kernel.unprivileged_userns_clone`, declared by `hardening_unprivileged_userns_clone`: 0 by default, 1 on a host that runs rootless containers), module lists, auditd rules, resource limits, the kernel command line and the boot title. |
+| `hardening` | sysctls (including `kernel.unprivileged_userns_clone`, declared by `hardening_unprivileged_userns_clone`: 0 by default, 1 on a host that runs rootless containers; and `kernel.perf_event_paranoid`, declared by `hardening_perf_event_paranoid`: 3 by default, 1 on a host that samples with `perf`), module lists, auditd rules, resource limits, the kernel command line and the boot title. |
 | `plymouth` | The boot splash: the shared Workstation/Server theme, this product's mark and name, compiled into the initramfs. |
 | `branding` | The boot menu's image and the `GRUB_BACKGROUND` key that points at it. |
 | `performance` | The declared VM, I/O and TCP tuning, THP and the CPU governor. |
