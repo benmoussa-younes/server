@@ -65,7 +65,12 @@ net.ipv6.conf.default.accept_source_route = 0
 # from root via %pK.
 kernel.kptr_restrict = 2
 kernel.dmesg_restrict = 1
-kernel.perf_event_paranoid = 3
+# Unprivileged `perf_event_open` reaches the whole kernel, so `3` keeps it to
+# root and this product declares no profiler. A site that samples with `perf`
+# declares 1 through `hardening_perf_event_paranoid`: the file and the running
+# kernel then agree, where a kept `90-` drop-in used to alternate with this one
+# (measured 2026-12-01 on server-01 and server-02).
+kernel.perf_event_paranoid = {{ hardening_perf_event_paranoid }}
 kernel.unprivileged_bpf_disabled = 2
 # io_uring is a large unprivileged attack surface and no service this product
 # declares uses it. `2` disables it for every user, root included; a site that
