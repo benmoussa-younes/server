@@ -273,7 +273,6 @@
     owner: root
     group: root
     mode: "0640"
-  notify: Reload the audit rules
 
 # `augenrules` merges EVERY file in `rules.d`, so a rule set left by another
 # product is part of this host's policy without anyone declaring it. Found on
@@ -314,7 +313,6 @@
   loop_control:
     label: "{{ item }}"
   changed_when: true
-  notify: Reload the audit rules
 
 # The log bound, declared rather than inherited (Debian's default is 8 MB x 5).
 # `create: true` because on a fresh machine the package is installed by the
@@ -338,6 +336,65 @@
 
 - name: The audit rules and settings are applied now
   ansible.builtin.meta: flush_handlers
+
+# The declaration ends with `-e 2`, so the loaded audit CONFIGURATION is
+# immutable until the next boot: the kernel refuses the flush, and this
+# auditd's `augenrules` applies nothing while the ruleset is immutable. The
+# role therefore reads the running state and reconciles only a mutable host,
+# from that observed state rather than from the template's change: `auditctl
+# -D` clears the running set (a set loaded by another tool would otherwise keep
+# a rule this declaration dropped), then `augenrules --load` merges rules.d
+# again and applies the merged file. A converged host reports `enabled 2`, so
+# both tasks are skipped and the second converge reports no change; a
+# declaration changed on an immutable host lands at the next boot, when the
+# kernel is mutable again and audit-rules.service merges and loads it.
+- name: The running audit ruleset is read
+  ansible.builtin.command:
+    cmd: /usr/sbin/auditctl -s
+  register: hardening_audit_state_before
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The running audit ruleset is cleared on a mutable host
+  ansible.builtin.command:
+    cmd: /usr/sbin/auditctl -D
+  when:
+    - not ansible_check_mode
+    - "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"
+  changed_when: true
+
+- name: The declared audit ruleset is loaded on a mutable host
+  ansible.builtin.command:
+    cmd: /usr/sbin/augenrules --load
+  when:
+    - not ansible_check_mode
+    - "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"
+  changed_when: true
+
+- name: The running audit ruleset is read back
+  ansible.builtin.command:
+    cmd: /usr/sbin/auditctl -s
+  register: hardening_audit_state_after
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+# The readback is the proof the declaration reached the kernel. It cannot see
+# WHICH rules are loaded -- an immutable host keeps the set it loaded at boot --
+# only that the mode is the declared one; the rules' content is the merge's.
+- name: The loaded audit ruleset is immutable
+  ansible.builtin.assert:
+    that:
+      - "'enabled 2' in (hardening_audit_state_after.stdout | default(''))"
+    fail_msg: >-
+      {{ inventory_hostname }}: the running audit configuration is not
+      immutable; `auditctl -s` reported `enabled
+      {{ hardening_audit_state_after.stdout | default('') | regex_findall('(?m)^enabled ([0-9])$')
+         | first | default('nothing read') }}`. The declaration ends with
+      `-e 2`, so the kernel refused the mode or the read failed: read the error
+      above.
+  when: not ansible_check_mode
 
 # Unprivileged user namespaces. Debian ships the profile in
 # complain mode, so it only logs; `aa-enforce` makes it bite. `apparmor-utils`
