@@ -119,8 +119,13 @@ hardening_modules_blacklisted:
 # The rules land in `rules.d`, which `augenrules` merges into
 # `/etc/audit/audit.rules` (Debian's default file carries the control
 # directives: `-D`, `-b`, `--backlog_wait_time`, `-f`). This product's file holds
-# EVENT rules only -- no `-D`, no `-e 2`: `-e 2` makes the ruleset immutable
-# until reboot and would break this role's own reload on the next converge.
+# EVENT rules only -- no `-D` -- and ends with `-e 2`: the loaded audit
+# configuration is immutable until the next boot, so the ruleset cannot be
+# changed without a reboot. This locks the configuration, not the log content:
+# a root process can still truncate the log file, and shipping the trail
+# off-box is the site's. The role reads the audit state first and only clears
+# and loads while the host is mutable; a declaration changed after the load
+# lands at next boot.
 # Setuid/setgid files that may exist without belonging to a package. Empty by
 # default: a setuid binary nobody packaged is an escalation path until the site
 # names it. The role never removes a bit -- it reports the file and fails.

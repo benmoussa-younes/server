@@ -96,7 +96,10 @@ argument_specs:
       hardening_audit_rules_file:
         type: str
         required: false
-        description: The audit rules drop-in (`augenrules` merges `rules.d`).
+        description: >-
+          The audit rules drop-in (`augenrules` merges `rules.d`). Its last
+          directive is `-e 2`: the loaded audit configuration is immutable
+          until the next boot.
       hardening_audit_conf:
         type: str
         required: false

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-01
+
+### Fixed
+
+- `hardening`: the audit declaration ends with `-e 2`, so the loaded audit
+  configuration is immutable until the next boot. The security audit of
+  2026-12-01 measured `auditctl -s` `enabled 1` on server-01 and server-02,
+  where the workstation edition reported `enabled 2`: the server edition
+  declared no `-e 2` and read no state before its clear. The role now reads the
+  running state, clears and loads only while the host is mutable (`auditctl -D`
+  on an immutable ruleset fails with rc 255), and reads the kernel's answer
+  back: a host that still reports a mutable ruleset fails the converge instead
+  of passing it. The configuration is locked, not the log content.
+- `audit`: `AUD-01` measures `enabled 2`, the declared state, and no longer
+  accepts `enabled 1`.
+- The gate checks the audit shape of the tree this repository ships: every
+  `*.rules` and `*.rules.j2` under `roles/` ends with `-e 2`, each guard is the
+  `when:` of its task, the readback is the assert's `that:`, and the AUD-01
+  result line measures `enabled 2`. It is a regression check, not a proof of an
+  arbitrary deployment -- a template renamed away from the convention, or a
+  decoy line, still fools a static check. The semantic proof is the converge's
+  own readback, `enabled 2` read from the kernel after the load.
+
 ## [0.3.3] - 2026-11-27
 
 ### Fixed
@@ -147,7 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/benmoussa-younes/server/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/benmoussa-younes/server/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/benmoussa-younes/server/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/benmoussa-younes/server/compare/v0.3.0...v0.3.1

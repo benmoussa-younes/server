@@ -6,9 +6,13 @@
 ## directives (`-D`, `-b`, `--backlog_wait_time`, `-f`) come from Debian's own
 ## `rules.d/audit.rules`. Only EVENT rules live here.
 ##
-## No `-D` (the distribution's file already deletes the old ruleset) and no
-## `-e 2`: an immutable ruleset would break this role's reload on the next
-## converge, and is only reversible by a reboot.
+## No `-D` (the distribution's file already deletes the old ruleset). The file
+## ends with `-e 2`: the loaded audit CONFIGURATION is immutable until the next
+## boot, so no process -- not even root -- can change the ruleset without
+## rebooting. This does not lock the log CONTENT: the rules decide what is
+## recorded, and shipping the trail off-box is the site's. The role reads the
+## state first and only clears and loads a mutable ruleset; a declaration
+## changed after the load lands at the next boot.
 
 ## Identity and authentication: a change here is a privilege change.
 -w /etc/passwd -p wa -k identity
@@ -98,3 +102,6 @@
 
 ## The audit trail itself (CIS 6.2.3.1).
 -w /var/log/audit/ -p wa -k auditlog
+
+## The last directive: the loaded ruleset is immutable until the next boot.
+-e 2
