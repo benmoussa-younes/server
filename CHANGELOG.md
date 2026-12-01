@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-01
+
+### Added
+
+- `hardening`: `hardening_perf_event_paranoid` declares the value of
+  `kernel.perf_event_paranoid`: `3` keeps unprivileged `perf_event_open` to
+  root and is the hardened default, `1` is for a host that samples with `perf`.
+  The value was a literal, so a site that declares `1` could not keep its
+  drop-in: `sysctl --system` reads name order, the site's `90-` file wins the
+  key, and the role asserted the literal on the running kernel -- the converge
+  failed or alternated between the two declarations (measured 2026-12-01 on
+  server-01 and server-02). The file and the running kernel now agree with the
+  site's declaration.
+
+### Changed
+
+- The product version is `0.3.5`; the hardened default is unchanged (`3`).
+
 ## [0.3.4] - 2026-12-01
 
 ### Fixed
@@ -170,7 +188,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/benmoussa-younes/server/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/benmoussa-younes/server/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/benmoussa-younes/server/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/benmoussa-younes/server/compare/v0.3.1...v0.3.2
