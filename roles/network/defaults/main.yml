@@ -30,8 +30,11 @@ network_domain: ""
 # The domains the link claims, as systemd-resolved reads them: a bare domain is
 # both a search suffix and a routing domain, `~name` routes without searching.
 # Empty keeps the default (`~.` plus `network_domain`). Declared, the link stops
-# being the catch-all: a name outside the list goes to the global resolver, so
-# a site can keep an authoritative intranet and a public resolver apart.
+# being the catch-all AND stops being the DNS default route (`DNSDefaultRoute=no`):
+# its servers answer only the listed domains, and a name outside the list goes
+# to the global resolver. The split needs `resolver_global_dns` (or
+# `resolver_fallback_dns`) for those names, so a site can keep an authoritative
+# intranet and a public resolver apart.
 network_routing_domains: []
 
 # The shape of a resolver address in `resolvectl`'s answer: an IPv4 address

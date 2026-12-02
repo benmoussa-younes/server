@@ -65,8 +65,9 @@ argument_specs:
         description: >-
           The domains the link claims, as systemd-resolved reads them: a bare
           domain searches and routes, `~name` routes only. Empty keeps `~.` plus
-          `network_domain`; declared, a name outside the list goes to the global
-          resolver.
+          `network_domain`; declared, the link also stops being the DNS default
+          route (`DNSDefaultRoute=no`) and a name outside the list goes to the
+          global resolver.
       network_wait_online:
         type: bool
         required: false
