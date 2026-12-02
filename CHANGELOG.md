@@ -26,10 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leading zero (`^[1-9][0-9]*:[1-9][0-9]*$`, because shadow reads `0100000` as
   octal 32768, below `SUB_UID_MIN`), start at or above `100000` (Debian's
   `SUB_UID_MIN`), count at least one, `start + count` at or below `4294967296`,
-  and the same pair for uid and gid. The other lines are compared as numbers,
-  by overlap, so `alice:+100000:65536`, `alice:0100000:65536`,
-  `alice:100000:065536`, a trailing space, a tab or a trailing comment are the
-  same range; the range is never a regular expression, so a malformed line
+  and the same pair for uid and gid. A sibling line is compared as a number,
+  under the decimal and the base-0 reading, and flagged when either reading
+  overlaps the account's range, so a non-canonical spelling
+  (`alice:+100000:65536`, `alice:0100000:65536`, `alice:100000:065536`, a
+  trailing space, a tab or a trailing comment) is flagged whichever reading the
+  kernel takes; the range is never a regular expression, so a malformed line
   (`container:100000:6553[`) fails the control instead of aborting the run. The
   previous check only tested `^[0-9]+:[0-9]+$`, so `container:0:0`,
   `container:100000:0` and `container:0:4294967295` — a range covering root and

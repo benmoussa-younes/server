@@ -614,15 +614,15 @@
         {'id': 'CTR-02',
          'expected': 'one decimal subuid/subgid range for ' ~ audit_container_name
                      ~ ', no leading zero, start >= 100000, count >= 1, end <= 4294967296,'
-                     ~ ' uid = gid, no other line carries it',
+                     ~ ' uid = gid, no other subuid/subgid range overlaps it',
          'observed': 'uid ' ~ (audit_container_subuid_range or 'absent')
                      ~ ' (' ~ (audit_container_subuid_account_lines | length)
                      ~ ' account line(s), '
-                     ~ (audit_container_subuid_shared.stdout | default('0') | trim) ~ ' with the range)'
+                     ~ (audit_container_subuid_shared.stdout | default('0') | trim) ~ ' overlapping)'
                      ~ '; gid ' ~ (audit_container_subgid_range or 'absent')
                      ~ ' (' ~ (audit_container_subgid_account_lines | length)
                      ~ ' account line(s), '
-                     ~ (audit_container_subgid_shared.stdout | default('0') | trim) ~ ' with the range)',
+                     ~ (audit_container_subgid_shared.stdout | default('0') | trim) ~ ' overlapping)',
          'result': 'pass' if ((audit_container_subuid_account_lines | length) == 1
                               and (audit_container_subgid_account_lines | length) == 1
                               and ((audit_container_subuid_shared.stdout | default('0') | trim | int) == 1)
