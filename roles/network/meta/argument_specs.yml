@@ -58,6 +58,15 @@ argument_specs:
         type: str
         required: false
         description: The search domain.
+      network_routing_domains:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The domains the link claims, as systemd-resolved reads them: a bare
+          domain searches and routes, `~name` routes only. Empty keeps `~.` plus
+          `network_domain`; declared, a name outside the list goes to the global
+          resolver.
       network_wait_online:
         type: bool
         required: false

@@ -43,11 +43,12 @@
     fail_msg: >-
       {{ inventory_hostname }}: resolver_dns_over_tls is on, but
       {{ resolver_dot_unnamed | join(', ') }} has no `#server-name`. Every
-      entry in network_dns and resolver_fallback_dns must name its certificate,
-      or set resolver_dns_over_tls: false.
+      entry in resolver_global_dns, network_dns and resolver_fallback_dns must
+      name its certificate, or set resolver_dns_over_tls: false.
   vars:
     resolver_dot_unnamed: >-
-      {{ ((network_dns | default([])) + (resolver_fallback_dns | default([])))
+      {{ ((resolver_global_dns | default([])) + (network_dns | default([]))
+          + (resolver_fallback_dns | default([])))
          | reject('search', '#') | list }}
   when: resolver_dns_over_tls | bool
 
@@ -296,8 +297,16 @@
          or (network_interface | default(''))
          or (ansible_facts.default_ipv4.interface | default('')) }}
     resolver_link_domains_expected: >-
-      {{ (['~.'] + ((network_domain | default('')).split() | map('lower') | list))
-         if (network_domain | default('') | length > 0) else [] }}
+      {{ (network_routing_domains | default([]) | map('lower') | list)
+         if (network_routing_domains | default([]) | length > 0)
+         else ((['~.'] + ((network_domain | default('')).split() | map('lower') | list))
+               if (network_domain | default('') | length > 0) else []) }}
+    resolver_search_domains_expected: >-
+      {{ (network_routing_domains | default([]) | map('lower')
+          | reject('search', '^~') | list)
+         if (network_routing_domains | default([]) | length > 0)
+         else ((network_domain | default('')).split() | map('lower')
+               | reject('search', '^~') | list) }}
 
 - name: The resolver restarts are applied before the link's domains
   # The retire task above notifies a restart that would run at the end of the
@@ -390,13 +399,13 @@
   ansible.builtin.assert:
     that:
       - >-
-        ((network_domain | default('')).split() | map('lower')
-         | reject('search', '^~') | list
+        (resolver_search_domains_expected
          | difference(resolver_resolv_search.split())) | length == 0
     fail_msg: >-
       {{ inventory_hostname }}: {{ resolver_resolv_conf }} says
       `{{ resolver_resolv_search | default('no search line') }}`, not the
-      declared search domains of `network_domain`. Read `resolvectl status` and
+      declared search domains of `network_domain` or `network_routing_domains`.
+      Read `resolvectl status` and
       `resolvectl domain {{ resolver_link_interface }}`.
   when:
     - resolver_manage_resolv_conf

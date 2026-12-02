@@ -27,6 +27,13 @@ network_gateway: ""
 network_dns: []
 network_domain: ""
 
+# The domains the link claims, as systemd-resolved reads them: a bare domain is
+# both a search suffix and a routing domain, `~name` routes without searching.
+# Empty keeps the default (`~.` plus `network_domain`). Declared, the link stops
+# being the catch-all: a name outside the list goes to the global resolver, so
+# a site can keep an authoritative intranet and a public resolver apart.
+network_routing_domains: []
+
 # The shape of a resolver address in `resolvectl`'s answer: an IPv4 address
 # (`1.2.3.4`), an IPv6 address (`2001:db8::1`), a bracketed IPv6 one, each with
 # an optional port. The role matches this to read back the servers a link is

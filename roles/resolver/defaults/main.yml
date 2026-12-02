@@ -14,6 +14,12 @@ resolver_dropin: "{{ resolver_conf_dir }}/{{ resolver_conf_file }}"
 # fallback would leak the host's names to a third party.
 resolver_fallback_dns: []
 
+# The global resolver, asked before the link's servers for a name the link does
+# not claim. With `network_routing_domains`, the link answers its own domains
+# and this list answers the rest; without it the link is the catch-all and the
+# order does not matter. Declared first in `DNS=` on purpose.
+resolver_global_dns: []
+
 # Encryption and validation. `allow-downgrade` validates where the upstream can
 # and never fails a lookup on a network that cannot, which is the right default
 # for a machine that does not control its resolver.

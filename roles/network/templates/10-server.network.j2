@@ -21,7 +21,11 @@ DHCP=ipv4
 # DHCP server offering option 6 (a machine was found with none at all).
 DNS={{ network_dns | join(' ') }}
 {% endif %}
-{% if network_domain | length > 0 %}
+{% if network_routing_domains | default([]) | length > 0 %}
+# The domains the site declares: a bare domain searches and routes, `~name`
+# routes only. A name outside them goes to the global resolver.
+Domains={{ network_routing_domains | join(' ') }}
+{% elif network_domain | length > 0 %}
 # `~.` routes every name to this link; the bare domain is the search suffix.
 Domains=~. {{ network_domain }}
 {% endif %}

@@ -20,6 +20,14 @@ argument_specs:
         elements: str
         required: false
         description: Global fallback servers; empty keeps queries on this host's resolver.
+      resolver_global_dns:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The global resolver, written first in `DNS=`. With
+          `network_routing_domains`, the link answers its own domains and this
+          list answers the rest.
       resolver_dns_over_tls:
         type: bool
         required: false

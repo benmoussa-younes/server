@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-02
+
+### Added
+
+- `resolver`: `resolver_global_dns`, written first in the stub's `DNS=`. With a
+  link that no longer claims every name, a public resolver answers the names the
+  link does not.
+- `network`: `network_routing_domains`, the domains the link claims as
+  systemd-resolved reads them (a bare domain searches and routes, `~name` routes
+  only). Empty keeps the previous `~.` plus `network_domain`.
+
 ## [0.3.6] - 2026-12-02
 
 ### Added

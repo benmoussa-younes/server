@@ -3,11 +3,13 @@
 #
 # The host's stub resolver: this file declares the upstreams and the behaviour.
 #
-# Two sources, one list: the servers the link declares (`network_dns`) and the
-# filtering resolver the site declares as a fallback. The link's servers are
-# named here as well as in networkd's `.network` file on purpose -- under
-# `network_apply: verify`, networkd does not manage the link, so this file is
-# the ONLY path by which the link's declared DNS reaches resolved.
+# Three sources, one list: the global resolver (`resolver_global_dns`) first,
+# then the servers the link declares (`network_dns`) and the filtering resolver
+# the site declares as a fallback. The link's servers are named here as well as
+# in networkd's `.network` file on purpose -- under `network_apply: verify`,
+# networkd does not manage the link, so this file is the ONLY path by which the
+# link's declared DNS reaches resolved. The global resolver is first so that a
+# name the link does not claim is asked there before the link's servers.
 #
 # `resolver_fallback_dns` is written to `DNS=`, not `FallbackDNS=`:
 # `resolved.conf(5)` consults `FallbackDNS=` only when NOTHING else is
@@ -16,8 +18,9 @@
 # `FallbackDNS=` is emptied on purpose: systemd must not fall back to its
 # compiled-in public servers behind this file's back.
 [Resolve]
-{% if (network_dns | default([]) | length) + (resolver_fallback_dns | length) > 0 %}
-DNS={{ ((network_dns | default([])) + resolver_fallback_dns) | join(' ') }}
+{% set resolver_dns_servers = (resolver_global_dns | default([])) + (network_dns | default([])) + (resolver_fallback_dns | default([])) %}
+{% if resolver_dns_servers | length > 0 %}
+DNS={{ resolver_dns_servers | unique | join(' ') }}
 {% else %}
 DNS=
 {% endif %}
