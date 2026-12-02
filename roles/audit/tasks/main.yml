@@ -398,6 +398,7 @@
         argv: [getent, passwd, "{{ audit_container_name }}"]
       register: audit_container_account
       changed_when: false
+      check_mode: false
       failed_when: false
 
     - name: The container lock state is read
@@ -405,20 +406,23 @@
         argv: [passwd, -S, "{{ audit_container_name }}"]
       register: audit_container_lock
       changed_when: false
+      check_mode: false
       failed_when: false
 
     - name: The subordinate uid range is read
       ansible.builtin.command:
-        argv: [grep, -h, -E, '^{{ audit_container_name }}:', /etc/subuid]
+        argv: [grep, -h, -E, '^{{ audit_container_name | regex_escape }}:', /etc/subuid]
       register: audit_container_subuid
       changed_when: false
+      check_mode: false
       failed_when: false
 
     - name: The subordinate gid range is read
       ansible.builtin.command:
-        argv: [grep, -h, -E, '^{{ audit_container_name }}:', /etc/subgid]
+        argv: [grep, -h, -E, '^{{ audit_container_name | regex_escape }}:', /etc/subgid]
       register: audit_container_subgid
       changed_when: false
+      check_mode: false
       failed_when: false
 
     - name: The user namespace setting is read
@@ -426,6 +430,7 @@
         argv: [sysctl, -n, kernel.unprivileged_userns_clone]
       register: audit_container_userns
       changed_when: false
+      check_mode: false
       failed_when: false
 
     - name: The linger state is read
@@ -433,6 +438,7 @@
         argv: [loginctl, show-user, "{{ audit_container_name }}", -p, Linger]
       register: audit_container_linger
       changed_when: false
+      check_mode: false
       failed_when: false
 
     - name: The rootful socket is tested
@@ -455,6 +461,7 @@
         chdir: /
       register: audit_container_info
       changed_when: false
+      check_mode: false
       failed_when: false
 
 - name: The container observations are parsed
@@ -464,10 +471,18 @@
       {{ (audit_container_lock.stdout | default('')) is search('^\S+\s+L\s') }}
     audit_container_subuid_ranges: >-
       {{ (audit_container_subuid.stdout_lines | default([])
-          | map('regex_replace', '^[^:]+:', '') | unique | list) }}
+          | map('regex_replace', '^[^:]+:', '') | list) }}
     audit_container_subgid_ranges: >-
       {{ (audit_container_subgid.stdout_lines | default([])
-          | map('regex_replace', '^[^:]+:', '') | unique | list) }}
+          | map('regex_replace', '^[^:]+:', '') | list) }}
+    audit_container_subuid_range: >-
+      {{ (audit_container_subuid_ranges | first)
+         if (audit_container_subuid_ranges | length) == 1 else '' }}
+    audit_container_subgid_range: >-
+      {{ (audit_container_subgid_ranges | first)
+         if (audit_container_subgid_ranges | length) == 1 else '' }}
+    audit_container_subuid_start: "{{ audit_container_subuid_range.split(':') | first | int }}"
+    audit_container_subuid_count: "{{ audit_container_subuid_range.split(':') | last | int }}"
     audit_container_rootless: >-
       {{ (audit_container_info.stdout | default('') | trim) == 'true' }}
 
@@ -486,15 +501,19 @@
                               and (audit_container_locked | bool))
                    else 'fail'},
         {'id': 'CTR-02',
-         'expected': 'one subuid/subgid range for ' ~ audit_container_name ~ ', start:count, equal',
+         'expected': 'one subuid/subgid range for ' ~ audit_container_name
+                     ~ ', start >= 100000, count >= 1, end <= 4294967296, uid = gid',
          'observed': 'uid ' ~ (audit_container_subuid_ranges | join(', ') or 'absent')
                      ~ '; gid ' ~ (audit_container_subgid_ranges | join(', ') or 'absent'),
-         'result': 'pass' if ((audit_container_subuid.rc | default(1)) == 0
-                              and (audit_container_subgid.rc | default(1)) == 0
-                              and (audit_container_subuid_ranges | length) == 1
-                              and (audit_container_subgid_ranges | length) == 1
-                              and (audit_container_subuid_ranges[0] is match('^[0-9]+:[0-9]+$'))
-                              and (audit_container_subuid_ranges[0] == audit_container_subgid_ranges[0]))
+         'result': 'pass' if ((audit_container_subuid.stdout_lines | default([]) | length) == 1
+                              and (audit_container_subgid.stdout_lines | default([]) | length) == 1
+                              and (audit_container_subuid_range is match('^[0-9]+:[0-9]+$'))
+                              and (audit_container_subgid_range is match('^[0-9]+:[0-9]+$'))
+                              and (audit_container_subuid_range == audit_container_subgid_range)
+                              and ((audit_container_subuid_start | int) >= 100000)
+                              and ((audit_container_subuid_count | int) >= 1)
+                              and (((audit_container_subuid_start | int)
+                                    + (audit_container_subuid_count | int)) <= 4294967296))
                    else 'fail'},
         {'id': 'CTR-03',
          'expected': 'kernel.unprivileged_userns_clone 1',

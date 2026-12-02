@@ -19,6 +19,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the capability; the site's manifest still hashes the unit files and the
   token.
 
+### Fixed
+
+- `audit`: `CTR-02` requires a real subordinate range, not a shape that looks
+  like one: exactly one line in `/etc/subuid` and one in `/etc/subgid`, the
+  start at or above `100000` (Debian's `SUB_UID_MIN`), the count at least one,
+  `start + count` at or below `4294967296`, and the same pair for uid and gid.
+  The previous check only tested `^[0-9]+:[0-9]+$`, so `container:0:0`,
+  `container:100000:0` and `container:0:4294967295` — a range covering root and
+  every uid — passed.
+- `audit`: the two ranges are compared as the raw `stdout_lines`, without
+  `unique`, so an identical duplicate line fails instead of collapsing to one
+  and passing.
+- `audit`: the seven container command reads carry `check_mode: false`, like the
+  reads before them, so a `--check` run measures `CTR-01`..`CTR-05` instead of
+  failing them for want of data; the account name is escaped with
+  `regex_escape` before it becomes the `/etc/subuid` and `/etc/subgid` grep
+  pattern.
+
 ## [0.3.5] - 2026-12-01
 
 ### Added
