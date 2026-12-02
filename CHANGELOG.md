@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-02
+
+### Added
+
+- `resolver`: `resolver_global_dns`, the global scope for the names the link
+  does not claim. With `network_routing_domains`, the stub's `DNS=` list holds
+  only `resolver_global_dns` and `resolver_fallback_dns`; the link's own servers
+  answer the link's domains. The role asserts that the split has both a link
+  server and a global upstream, and re-applies the link's servers and its
+  default-route flag through `resolvectl dns` and `resolvectl default-route`,
+  so the split holds under `network_apply: verify` as well.
+- `network`: `network_routing_domains`, the domains the link claims as
+  systemd-resolved reads them (a bare domain searches and routes, `~name` routes
+  only). Declared, the link writes `DNSDefaultRoute=no`, so it stops being the
+  DNS default route and answers only its own domains; a name outside the list
+  goes to the global resolver. Empty keeps the previous `~.` plus
+  `network_domain`.
+
 ## [0.3.6] - 2026-12-02
 
 ### Added
@@ -232,7 +250,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/benmoussa-younes/server/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/benmoussa-younes/server/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/benmoussa-younes/server/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/benmoussa-younes/server/compare/v0.3.3...v0.3.4

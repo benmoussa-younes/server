@@ -14,6 +14,21 @@ resolver_dropin: "{{ resolver_conf_dir }}/{{ resolver_conf_file }}"
 # fallback would leak the host's names to a third party.
 resolver_fallback_dns: []
 
+# The global resolver: the servers for every name the link does not claim. With
+# `network_routing_domains`, the link's own servers answer its domains and this
+# list answers the rest; without it the link is the catch-all and `network_dns`
+# is listed beside this one. The list is a scope, not an order:
+# `resolved.conf(5)` asks the configured servers in parallel.
+resolver_global_dns: []
+
+# The shape of a resolver address in `resolvectl`'s answer. It matches the
+# `network` role's `network_link_dns_pattern` on purpose: the role reads the
+# link's ACTUAL servers, and the answer is wrapped by systemd, so the set of
+# addresses is compared instead of the text. Kept here as well so a play that
+# loads only `resolver` does not hit an undefined variable.
+resolver_link_dns_pattern: >-
+  (?:\d{1,3}(?:\.\d{1,3}){3}|\[[0-9A-Fa-f:]+\]|[0-9A-Fa-f:]*:[0-9A-Fa-f:]+)(?::\d+)?
+
 # Encryption and validation. `allow-downgrade` validates where the upstream can
 # and never fails a lookup on a network that cannot, which is the right default
 # for a machine that does not control its resolver.
