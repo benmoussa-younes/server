@@ -29,6 +29,15 @@ argument_specs:
           claim. With `network_routing_domains`, the link answers its own
           domains and this list answers the rest; without it the link is the
           catch-all.
+      resolver_link_dns_pattern:
+        type: str
+        required: false
+        description: >-
+          The regular expression that recognises a resolver in `resolvectl`'s
+          answer (IPv4, IPv6 or bracketed IPv6, each with an optional port). It
+          matches the `network` role's `network_link_dns_pattern`, and lets the
+          resolver role read and repair the link's actual servers without
+          loading the `network` role's defaults.
       resolver_dns_over_tls:
         type: bool
         required: false

@@ -72,11 +72,12 @@
       - >-
         (network_dns | default([]) | length > 0)
         or (resolver_fallback_dns | length > 0)
+        or (resolver_global_dns | default([]) | length > 0)
     fail_msg: >-
       {{ inventory_hostname }} would install a resolver with no upstream:
       `network_apply` is not `manage`, so networkd does not deliver the link's
-      DHCP resolver, and `network_dns` and `resolver_fallback_dns` are both
-      empty. Declare one of them.
+      DHCP resolver, and `network_dns`, `resolver_fallback_dns` and
+      `resolver_global_dns` are all empty. Declare one of them.
   when: (network_apply | default('manage')) != 'manage'
 
 - name: The split link has servers for its own domains
@@ -410,11 +411,15 @@
     - not ansible_check_mode
 
 # The other half of the split: resolved routes a name to the link's servers
-# only while the link carries them. Under `network_apply: verify` networkd does
-# not manage the link, so its `DNS=` never reaches resolved and the link's
-# domains would have nothing to ask. `resolvectl dns` is the same safe repair
-# as `resolvectl domain`: on a managed link resolved re-applies it through
-# networkd's `SetLinkDNS`, so it is a no-op once the declaration matches.
+# only while the link carries them, and a bare routing domain does not by
+# itself keep the link out of the default route. Under `network_apply: verify`
+# networkd does not manage the link, so neither its `DNS=` nor its
+# `DNSDefaultRoute=no` reaches resolved and the link's domains would have
+# nothing to ask while unclaimed names still reached the intranet server.
+# `resolvectl dns` and `resolvectl default-route` are the same safe repair as
+# `resolvectl domain`: on a managed link resolved re-applies them through
+# networkd's `SetLinkDNS` and `SetLinkDefaultRoute`, so they are no-ops once
+# the declaration matches.
 - name: The link's effective servers are read
   ansible.builtin.command:
     cmd: "resolvectl dns {{ resolver_link_interface }}"
@@ -430,7 +435,7 @@
   ansible.builtin.set_fact:
     resolver_link_dns_servers: >-
       {{ resolver_link_dns_current.stdout | default('')
-         | regex_findall(network_link_dns_pattern) | sort }}
+         | regex_findall(resolver_link_dns_pattern) | sort }}
   when:
     - resolver_link_dns_expected | length > 0
     - not ansible_check_mode
@@ -461,7 +466,7 @@
       - >-
         (resolver_link_dns_expected | difference(
           (resolver_link_dns_after.stdout | default('')
-           | regex_findall(network_link_dns_pattern)))) | length == 0
+           | regex_findall(resolver_link_dns_pattern)))) | length == 0
     fail_msg: >-
       {{ inventory_hostname }}: {{ resolver_link_interface }} reports
       `{{ resolver_link_dns_after.stdout | default('') }}`, not the declared
@@ -470,6 +475,60 @@
       `networkctl status {{ resolver_link_interface }}`.
   when:
     - resolver_link_dns_expected | length > 0
+    - not ansible_check_mode
+
+# A bare routing domain routes a name to the link and also leaves the link as
+# a candidate for the default route; resolved then asks its servers for names
+# outside every domain. `DNSDefaultRoute=no` in the `.network` file only
+# removes the candidate under `manage`; the flag is re-applied at runtime so
+# `verify` holds the same split.
+- name: The link's default-route flag is read
+  ansible.builtin.command:
+    cmd: "resolvectl default-route {{ resolver_link_interface }}"
+  register: resolver_link_default_route
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - (network_routing_domains | default([]) | length) > 0
+    - not ansible_check_mode
+
+- name: The link stops being the DNS default route when it is
+  ansible.builtin.command:
+    cmd: "resolvectl default-route {{ resolver_link_interface }} no"
+  when:
+    - not ansible_check_mode
+    - (network_routing_domains | default([]) | length) > 0
+    - >-
+      resolver_link_default_route.stdout | default('') | trim
+      is not search('\\bno\\s*$')
+  changed_when: true
+
+- name: The link's default-route flag is read back
+  ansible.builtin.command:
+    cmd: "resolvectl default-route {{ resolver_link_interface }}"
+  register: resolver_link_default_route_after
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - (network_routing_domains | default([]) | length) > 0
+    - not ansible_check_mode
+
+- name: The link is not the DNS default route
+  ansible.builtin.assert:
+    that:
+      - >-
+        resolver_link_default_route_after.stdout | default('') | trim
+        is search('\\bno\\s*$')
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ resolver_link_interface }} reports
+      `{{ resolver_link_default_route_after.stdout | default('') }}` as its
+      default-route flag, not `no`. Read
+      `resolvectl default-route {{ resolver_link_interface }}` and
+      `networkctl status {{ resolver_link_interface }}`.
+  when:
+    - (network_routing_domains | default([]) | length) > 0
     - not ansible_check_mode
 
 - name: The effective resolv.conf is read

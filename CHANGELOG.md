@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not claim. With `network_routing_domains`, the stub's `DNS=` list holds
   only `resolver_global_dns` and `resolver_fallback_dns`; the link's own servers
   answer the link's domains. The role asserts that the split has both a link
-  server and a global upstream, and re-applies the link's servers through
-  `resolvectl dns`, so the split holds under `network_apply: verify` as well.
+  server and a global upstream, and re-applies the link's servers and its
+  default-route flag through `resolvectl dns` and `resolvectl default-route`,
+  so the split holds under `network_apply: verify` as well.
 - `network`: `network_routing_domains`, the domains the link claims as
   systemd-resolved reads them (a bare domain searches and routes, `~name` routes
   only). Declared, the link writes `DNSDefaultRoute=no`, so it stops being the
