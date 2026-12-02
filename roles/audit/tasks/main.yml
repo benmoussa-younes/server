@@ -409,17 +409,17 @@
       check_mode: false
       failed_when: false
 
-    - name: The subordinate uid range is read
+    - name: The subordinate uid file is read
       ansible.builtin.command:
-        argv: [grep, -h, -E, '^{{ audit_container_name | regex_escape }}:', /etc/subuid]
+        argv: [cat, /etc/subuid]
       register: audit_container_subuid
       changed_when: false
       check_mode: false
       failed_when: false
 
-    - name: The subordinate gid range is read
+    - name: The subordinate gid file is read
       ansible.builtin.command:
-        argv: [grep, -h, -E, '^{{ audit_container_name | regex_escape }}:', /etc/subgid]
+        argv: [cat, /etc/subgid]
       register: audit_container_subgid
       changed_when: false
       check_mode: false
@@ -469,22 +469,52 @@
     audit_container_fields: "{{ (audit_container_account.stdout | default('')).split(':') }}"
     audit_container_locked: >-
       {{ (audit_container_lock.stdout | default('')) is search('^\S+\s+L\s') }}
-    audit_container_subuid_ranges: >-
-      {{ (audit_container_subuid.stdout_lines | default([])
-          | map('regex_replace', '^[^:]+:', '') | list) }}
-    audit_container_subgid_ranges: >-
-      {{ (audit_container_subgid.stdout_lines | default([])
-          | map('regex_replace', '^[^:]+:', '') | list) }}
-    audit_container_subuid_range: >-
-      {{ (audit_container_subuid_ranges | first)
-         if (audit_container_subuid_ranges | length) == 1 else '' }}
-    audit_container_subgid_range: >-
-      {{ (audit_container_subgid_ranges | first)
-         if (audit_container_subgid_ranges | length) == 1 else '' }}
-    audit_container_subuid_start: "{{ audit_container_subuid_range.split(':') | first | int }}"
-    audit_container_subuid_count: "{{ audit_container_subuid_range.split(':') | last | int }}"
+    audit_container_subuid_lines: >-
+      {{ (audit_container_subuid.stdout | default('')).splitlines() }}
+    audit_container_subgid_lines: >-
+      {{ (audit_container_subgid.stdout | default('')).splitlines() }}
     audit_container_rootless: >-
       {{ (audit_container_info.stdout | default('') | trim) == 'true' }}
+
+# Each task reads only facts an earlier task set: a value set in this same
+# `set_fact` is not visible to its siblings (a task argument is resolved
+# against the namespace that precedes the task).
+- name: The account's subordinate lines are counted
+  ansible.builtin.set_fact:
+    audit_container_subuid_account_lines: >-
+      {{ audit_container_subuid_lines
+         | select('match', '^' ~ (audit_container_name | regex_escape) ~ ':') | list }}
+    audit_container_subgid_account_lines: >-
+      {{ audit_container_subgid_lines
+         | select('match', '^' ~ (audit_container_name | regex_escape) ~ ':') | list }}
+
+- name: The subordinate ranges are singled out
+  ansible.builtin.set_fact:
+    audit_container_subuid_range: >-
+      {{ (audit_container_subuid_account_lines | first | regex_replace('^[^:]+:', ''))
+         if (audit_container_subuid_account_lines | length) > 0 else '' }}
+    audit_container_subgid_range: >-
+      {{ (audit_container_subgid_account_lines | first | regex_replace('^[^:]+:', ''))
+         if (audit_container_subgid_account_lines | length) > 0 else '' }}
+
+- name: The subordinate range bounds are parsed
+  ansible.builtin.set_fact:
+    audit_container_subuid_start: "{{ audit_container_subuid_range.split(':') | first | int }}"
+    audit_container_subuid_count: "{{ audit_container_subuid_range.split(':') | last | int }}"
+
+# A second account declared with the same range breaks the isolation the range
+# exists for, so `CTR-02` requires the account's line to be the only one that
+# carries it. `grep '^name:'` could not see that: the whole file is read.
+- name: The lines carrying the range are counted
+  ansible.builtin.set_fact:
+    audit_container_subuid_shared: >-
+      {{ (audit_container_subuid_lines
+          | select('search', ':' ~ audit_container_subuid_range ~ '$') | list)
+         if (audit_container_subuid_range | length) > 0 else [] }}
+    audit_container_subgid_shared: >-
+      {{ (audit_container_subgid_lines
+          | select('search', ':' ~ audit_container_subgid_range ~ '$') | list)
+         if (audit_container_subgid_range | length) > 0 else [] }}
 
 - name: The container controls are evaluated
   ansible.builtin.set_fact:
@@ -501,14 +531,21 @@
                               and (audit_container_locked | bool))
                    else 'fail'},
         {'id': 'CTR-02',
-         'expected': 'one subuid/subgid range for ' ~ audit_container_name
-                     ~ ', start >= 100000, count >= 1, end <= 4294967296, uid = gid',
-         'observed': 'uid ' ~ (audit_container_subuid_ranges | join(', ') or 'absent')
-                     ~ '; gid ' ~ (audit_container_subgid_ranges | join(', ') or 'absent'),
-         'result': 'pass' if ((audit_container_subuid.stdout_lines | default([]) | length) == 1
-                              and (audit_container_subgid.stdout_lines | default([]) | length) == 1
-                              and (audit_container_subuid_range is match('^[0-9]+:[0-9]+$'))
-                              and (audit_container_subgid_range is match('^[0-9]+:[0-9]+$'))
+         'expected': 'one decimal subuid/subgid range for ' ~ audit_container_name
+                     ~ ', no leading zero, start >= 100000, count >= 1, end <= 4294967296,'
+                     ~ ' uid = gid, no other line carries it',
+         'observed': 'uid ' ~ (audit_container_subuid_range or 'absent')
+                     ~ ' (' ~ (audit_container_subuid_account_lines | length)
+                     ~ ' account line(s), ' ~ (audit_container_subuid_shared | length) ~ ' with the range)'
+                     ~ '; gid ' ~ (audit_container_subgid_range or 'absent')
+                     ~ ' (' ~ (audit_container_subgid_account_lines | length)
+                     ~ ' account line(s), ' ~ (audit_container_subgid_shared | length) ~ ' with the range)',
+         'result': 'pass' if ((audit_container_subuid_account_lines | length) == 1
+                              and (audit_container_subgid_account_lines | length) == 1
+                              and (audit_container_subuid_shared | length) == 1
+                              and (audit_container_subgid_shared | length) == 1
+                              and (audit_container_subuid_range is match('^[1-9][0-9]*:[1-9][0-9]*$'))
+                              and (audit_container_subgid_range is match('^[1-9][0-9]*:[1-9][0-9]*$'))
                               and (audit_container_subuid_range == audit_container_subgid_range)
                               and ((audit_container_subuid_start | int) >= 100000)
                               and ((audit_container_subuid_count | int) >= 1)
