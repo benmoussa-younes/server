@@ -94,3 +94,10 @@ audit_forbidden_groups:
   - cdrom
   - plugdev
   - netdev
+
+# The container capability, when the site declares it (`podman_enabled`). The
+# five controls read the rootless engine the container product installs; a base
+# machine without the capability skips them.
+audit_container_enabled: "{{ podman_enabled | default(false) | bool }}"
+audit_container_name: "{{ account_name | default('container') }}"
+audit_container_uid: "{{ account_uid | default(1500) }}"

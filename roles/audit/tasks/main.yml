@@ -390,6 +390,129 @@
       {{ (audit_groups.stdout | default('')) if audit_human_user | length > 0
          else 'no human account declared' }}
 
+- name: The container capability is read
+  when: audit_container_enabled | bool
+  block:
+    - name: The container account is read
+      ansible.builtin.command:
+        argv: [getent, passwd, "{{ audit_container_name }}"]
+      register: audit_container_account
+      changed_when: false
+      failed_when: false
+
+    - name: The container lock state is read
+      ansible.builtin.command:
+        argv: [passwd, -S, "{{ audit_container_name }}"]
+      register: audit_container_lock
+      changed_when: false
+      failed_when: false
+
+    - name: The subordinate uid range is read
+      ansible.builtin.command:
+        argv: [grep, -h, -E, '^{{ audit_container_name }}:', /etc/subuid]
+      register: audit_container_subuid
+      changed_when: false
+      failed_when: false
+
+    - name: The subordinate gid range is read
+      ansible.builtin.command:
+        argv: [grep, -h, -E, '^{{ audit_container_name }}:', /etc/subgid]
+      register: audit_container_subgid
+      changed_when: false
+      failed_when: false
+
+    - name: The user namespace setting is read
+      ansible.builtin.command:
+        argv: [sysctl, -n, kernel.unprivileged_userns_clone]
+      register: audit_container_userns
+      changed_when: false
+      failed_when: false
+
+    - name: The linger state is read
+      ansible.builtin.command:
+        argv: [loginctl, show-user, "{{ audit_container_name }}", -p, Linger]
+      register: audit_container_linger
+      changed_when: false
+      failed_when: false
+
+    - name: The rootful socket is tested
+      ansible.builtin.stat:
+        path: /run/podman/podman.sock
+      register: audit_container_rootful_socket
+
+    - name: The engine mode is read
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - "{{ audit_container_name }}"
+          - --
+          - env
+          - "XDG_RUNTIME_DIR=/run/user/{{ audit_container_uid }}"
+          - podman
+          - info
+          - "--format={{ '{{.Host.Security.Rootless}}' }}"
+        chdir: /
+      register: audit_container_info
+      changed_when: false
+      failed_when: false
+
+- name: The container observations are parsed
+  ansible.builtin.set_fact:
+    audit_container_fields: "{{ (audit_container_account.stdout | default('')).split(':') }}"
+    audit_container_locked: >-
+      {{ (audit_container_lock.stdout | default('')) is search('^\S+\s+L\s') }}
+    audit_container_subuid_ranges: >-
+      {{ (audit_container_subuid.stdout_lines | default([])
+          | map('regex_replace', '^[^:]+:', '') | unique | list) }}
+    audit_container_subgid_ranges: >-
+      {{ (audit_container_subgid.stdout_lines | default([])
+          | map('regex_replace', '^[^:]+:', '') | unique | list) }}
+    audit_container_rootless: >-
+      {{ (audit_container_info.stdout | default('') | trim) == 'true' }}
+
+- name: The container controls are evaluated
+  ansible.builtin.set_fact:
+    audit_container_controls: >-
+      {{ [] if not (audit_container_enabled | bool) else [
+        {'id': 'CTR-01',
+         'expected': 'account ' ~ audit_container_name ~ ' uid/gid ' ~ (audit_container_uid | string) ~ ', locked',
+         'observed': ((audit_container_fields[2] | default('absent')) ~ '/'
+                      ~ (audit_container_fields[3] | default('absent'))
+                      ~ ', ' ~ (audit_container_lock.stdout | default('absent'))),
+         'result': 'pass' if ((audit_container_fields | length >= 7)
+                              and ((audit_container_fields[2] | default('')) == (audit_container_uid | string))
+                              and ((audit_container_fields[3] | default('')) == (audit_container_uid | string))
+                              and (audit_container_locked | bool))
+                   else 'fail'},
+        {'id': 'CTR-02',
+         'expected': 'one subuid/subgid range for ' ~ audit_container_name ~ ', start:count, equal',
+         'observed': 'uid ' ~ (audit_container_subuid_ranges | join(', ') or 'absent')
+                     ~ '; gid ' ~ (audit_container_subgid_ranges | join(', ') or 'absent'),
+         'result': 'pass' if ((audit_container_subuid.rc | default(1)) == 0
+                              and (audit_container_subgid.rc | default(1)) == 0
+                              and (audit_container_subuid_ranges | length) == 1
+                              and (audit_container_subgid_ranges | length) == 1
+                              and (audit_container_subuid_ranges[0] is match('^[0-9]+:[0-9]+$'))
+                              and (audit_container_subuid_ranges[0] == audit_container_subgid_ranges[0]))
+                   else 'fail'},
+        {'id': 'CTR-03',
+         'expected': 'kernel.unprivileged_userns_clone 1',
+         'observed': 'kernel.unprivileged_userns_clone ' ~ (audit_container_userns.stdout | default('absent') | trim),
+         'result': 'pass' if (audit_container_userns.stdout | default('') | trim) == '1' else 'fail'},
+        {'id': 'CTR-04',
+         'expected': 'linger enabled for ' ~ audit_container_name,
+         'observed': audit_container_linger.stdout | default('absent') | trim,
+         'result': 'pass' if (audit_container_linger.stdout | default('') | trim) == 'Linger=yes' else 'fail'},
+        {'id': 'CTR-05',
+         'expected': 'rootless engine, no rootful socket',
+         'observed': ('rootless ' ~ (audit_container_rootless | bool | string)
+                      ~ '; rootful socket '
+                      ~ ('present' if audit_container_rootful_socket.stat.exists else 'absent')),
+         'result': 'pass' if ((audit_container_rootless | bool)
+                              and not audit_container_rootful_socket.stat.exists) else 'fail'}
+      ] }}
+
 - name: The controls are evaluated
   ansible.builtin.set_fact:
     audit_results: >-
@@ -544,7 +667,7 @@
         {'id': 'CON-01', 'expected': 'no /etc/vconsole.conf (console-setup owns the console)',
          'observed': 'present' if audit_vconsole_exists | bool else 'absent',
          'result': 'fail' if audit_vconsole_exists | bool else 'pass'}
-      ] }}
+      ] + (audit_container_controls | default([])) }}
 
 - name: The report directory exists
   ansible.builtin.file:

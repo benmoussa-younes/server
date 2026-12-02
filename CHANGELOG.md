@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-02
+
+### Added
+
+- `audit`: five container controls when the site declares the capability
+  (`podman_enabled`): the `container` account exists with its numbers and is
+  locked, `/etc/subuid` and `/etc/subgid` declare its range, the kernel allows
+  unprivileged user namespaces, the account lingers, and the engine is rootless
+  with no rootful socket. The controls are skipped on a base machine without
+  the capability; the site's manifest still hashes the unit files and the
+  token.
+
 ## [0.3.5] - 2026-12-01
 
 ### Added
@@ -188,7 +200,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/benmoussa-younes/server/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/benmoussa-younes/server/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/benmoussa-younes/server/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/benmoussa-younes/server/compare/v0.3.2...v0.3.3
