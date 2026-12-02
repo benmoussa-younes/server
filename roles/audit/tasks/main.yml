@@ -390,6 +390,270 @@
       {{ (audit_groups.stdout | default('')) if audit_human_user | length > 0
          else 'no human account declared' }}
 
+- name: The container capability is read
+  when: audit_container_enabled | bool
+  block:
+    - name: The container account is read
+      ansible.builtin.command:
+        argv: [getent, passwd, "{{ audit_container_name }}"]
+      register: audit_container_account
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: The container lock state is read
+      ansible.builtin.command:
+        argv: [passwd, -S, "{{ audit_container_name }}"]
+      register: audit_container_lock
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: The subordinate uid file is read
+      ansible.builtin.command:
+        argv: [cat, /etc/subuid]
+      register: audit_container_subuid
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: The subordinate gid file is read
+      ansible.builtin.command:
+        argv: [cat, /etc/subgid]
+      register: audit_container_subgid
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: The user namespace setting is read
+      ansible.builtin.command:
+        argv: [sysctl, -n, kernel.unprivileged_userns_clone]
+      register: audit_container_userns
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: The linger state is read
+      ansible.builtin.command:
+        argv: [loginctl, show-user, "{{ audit_container_name }}", -p, Linger]
+      register: audit_container_linger
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: The rootful socket is tested
+      ansible.builtin.stat:
+        path: /run/podman/podman.sock
+      register: audit_container_rootful_socket
+      failed_when: false
+
+    - name: The engine mode is read
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - "{{ audit_container_name }}"
+          - --
+          - env
+          - "XDG_RUNTIME_DIR=/run/user/{{ audit_container_uid }}"
+          - podman
+          - info
+          - "--format={{ '{{.Host.Security.Rootless}}' }}"
+        chdir: /
+      register: audit_container_info
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+- name: The container observations are parsed
+  ansible.builtin.set_fact:
+    audit_container_fields: "{{ (audit_container_account.stdout | default('')).split(':') }}"
+    audit_container_locked: >-
+      {{ (audit_container_lock.stdout | default('')) is search('^\S+\s+L\s') }}
+    audit_container_subuid_lines: >-
+      {{ (audit_container_subuid.stdout | default('')).splitlines() }}
+    audit_container_subgid_lines: >-
+      {{ (audit_container_subgid.stdout | default('')).splitlines() }}
+    audit_container_rootless: >-
+      {{ (audit_container_info.stdout | default('') | trim) == 'true' }}
+
+# Each task reads only facts an earlier task set: a value set in this same
+# `set_fact` is not visible to its siblings (a task argument is resolved
+# against the namespace that precedes the task).
+- name: The account's subordinate lines are counted
+  ansible.builtin.set_fact:
+    audit_container_subuid_account_lines: >-
+      {{ audit_container_subuid_lines
+         | select('match', '^' ~ (audit_container_name | regex_escape) ~ ':') | list }}
+    audit_container_subgid_account_lines: >-
+      {{ audit_container_subgid_lines
+         | select('match', '^' ~ (audit_container_name | regex_escape) ~ ':') | list }}
+
+- name: The subordinate ranges are singled out
+  ansible.builtin.set_fact:
+    audit_container_subuid_range: >-
+      {{ (audit_container_subuid_account_lines | first | regex_replace('^[^:]+:', ''))
+         if (audit_container_subuid_account_lines | length) > 0 else '' }}
+    audit_container_subgid_range: >-
+      {{ (audit_container_subgid_account_lines | first | regex_replace('^[^:]+:', ''))
+         if (audit_container_subgid_account_lines | length) > 0 else '' }}
+
+- name: The subordinate range bounds are parsed
+  ansible.builtin.set_fact:
+    audit_container_subuid_start: "{{ audit_container_subuid_range.split(':') | first | int }}"
+    audit_container_subuid_count: "{{ audit_container_subuid_range.split(':') | last | int }}"
+
+# A second account declared with the same range breaks the isolation the range
+# exists for, so `CTR-02` requires the account's line to be the only one whose
+# range overlaps it. The whole file is read and the fields are compared as
+# numbers, under the decimal reading and the C one (`+100000`, `0100000`,
+# `65536 #x`): the raw range is never a pattern, so a malformed line fails the
+# control instead of aborting the run.
+- name: The subuid lines carrying the range are counted
+  ansible.builtin.command:
+    argv:
+      - awk
+      - "-F:"
+      - -v
+      - "start={{ audit_container_subuid_start }}"
+      - -v
+      - "count={{ audit_container_subuid_count }}"
+      - |
+        function oct(value,   i, n) {
+            n = 0
+            for (i = 2; i <= length(value); i++) n = n * 8 + (substr(value, i, 1) + 0)
+            return n
+        }
+        function hexadecimal(value,   digits, i, n) {
+            digits = "0123456789abcdef"
+            value = tolower(substr(value, 3))
+            n = 0
+            for (i = 1; i <= length(value); i++) n = n * 16 + index(digits, substr(value, i, 1)) - 1
+            return n
+        }
+        function base_zero(value) {
+            sub(/^[ \t]+/, "", value)
+            sub(/^\+/, "", value)
+            if (value ~ /^0[xX][0-9a-fA-F]+$/) return hexadecimal(value)
+            if (value ~ /^0[0-7]+$/) return oct(value)
+            return value + 0
+        }
+        function overlaps(other_start, other_count) {
+            if (other_count <= 0 || count <= 0) return 0
+            return other_start < start + count && start < other_start + other_count
+        }
+        NF >= 3 {
+            if (overlaps($2 + 0, $3 + 0)) shared++
+            else if (overlaps(base_zero($2), base_zero($3))) shared++
+        }
+        END { print shared + 0 }
+    stdin: "{{ audit_container_subuid.stdout | default('') }}"
+  register: audit_container_subuid_shared
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The subgid lines carrying the range are counted
+  ansible.builtin.command:
+    argv:
+      - awk
+      - "-F:"
+      - -v
+      - "start={{ audit_container_subuid_start }}"
+      - -v
+      - "count={{ audit_container_subuid_count }}"
+      - |
+        function oct(value,   i, n) {
+            n = 0
+            for (i = 2; i <= length(value); i++) n = n * 8 + (substr(value, i, 1) + 0)
+            return n
+        }
+        function hexadecimal(value,   digits, i, n) {
+            digits = "0123456789abcdef"
+            value = tolower(substr(value, 3))
+            n = 0
+            for (i = 1; i <= length(value); i++) n = n * 16 + index(digits, substr(value, i, 1)) - 1
+            return n
+        }
+        function base_zero(value) {
+            sub(/^[ \t]+/, "", value)
+            sub(/^\+/, "", value)
+            if (value ~ /^0[xX][0-9a-fA-F]+$/) return hexadecimal(value)
+            if (value ~ /^0[0-7]+$/) return oct(value)
+            return value + 0
+        }
+        function overlaps(other_start, other_count) {
+            if (other_count <= 0 || count <= 0) return 0
+            return other_start < start + count && start < other_start + other_count
+        }
+        NF >= 3 {
+            if (overlaps($2 + 0, $3 + 0)) shared++
+            else if (overlaps(base_zero($2), base_zero($3))) shared++
+        }
+        END { print shared + 0 }
+    stdin: "{{ audit_container_subgid.stdout | default('') }}"
+  register: audit_container_subgid_shared
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The container controls are evaluated
+  ansible.builtin.set_fact:
+    audit_container_controls: >-
+      {{ [] if not (audit_container_enabled | bool) else [
+        {'id': 'CTR-01',
+         'expected': 'account ' ~ audit_container_name ~ ' uid/gid ' ~ (audit_container_uid | string) ~ ', locked',
+         'observed': ((audit_container_fields[2] | default('absent')) ~ '/'
+                      ~ (audit_container_fields[3] | default('absent'))
+                      ~ ', ' ~ (audit_container_lock.stdout | default('absent'))),
+         'result': 'pass' if ((audit_container_fields | length >= 7)
+                              and ((audit_container_fields[2] | default('')) == (audit_container_uid | string))
+                              and ((audit_container_fields[3] | default('')) == (audit_container_uid | string))
+                              and (audit_container_locked | bool))
+                   else 'fail'},
+        {'id': 'CTR-02',
+         'expected': 'one decimal subuid/subgid range for ' ~ audit_container_name
+                     ~ ', no leading zero, start >= 100000, count >= 1, end <= 4294967296,'
+                     ~ ' uid = gid, no other subuid/subgid range overlaps it',
+         'observed': 'uid ' ~ (audit_container_subuid_range or 'absent')
+                     ~ ' (' ~ (audit_container_subuid_account_lines | length)
+                     ~ ' account line(s), '
+                     ~ (audit_container_subuid_shared.stdout | default('0') | trim) ~ ' overlapping)'
+                     ~ '; gid ' ~ (audit_container_subgid_range or 'absent')
+                     ~ ' (' ~ (audit_container_subgid_account_lines | length)
+                     ~ ' account line(s), '
+                     ~ (audit_container_subgid_shared.stdout | default('0') | trim) ~ ' overlapping)',
+         'result': 'pass' if ((audit_container_subuid_account_lines | length) == 1
+                              and (audit_container_subgid_account_lines | length) == 1
+                              and ((audit_container_subuid_shared.stdout | default('0') | trim | int) == 1)
+                              and ((audit_container_subgid_shared.stdout | default('0') | trim | int) == 1)
+                              and (audit_container_subuid_range is match('^[1-9][0-9]*:[1-9][0-9]*$'))
+                              and (audit_container_subgid_range is match('^[1-9][0-9]*:[1-9][0-9]*$'))
+                              and (audit_container_subuid_range == audit_container_subgid_range)
+                              and ((audit_container_subuid_start | int) >= 100000)
+                              and ((audit_container_subuid_count | int) >= 1)
+                              and (((audit_container_subuid_start | int)
+                                    + (audit_container_subuid_count | int)) <= 4294967296))
+                   else 'fail'},
+        {'id': 'CTR-03',
+         'expected': 'kernel.unprivileged_userns_clone 1',
+         'observed': 'kernel.unprivileged_userns_clone ' ~ (audit_container_userns.stdout | default('absent') | trim),
+         'result': 'pass' if (audit_container_userns.stdout | default('') | trim) == '1' else 'fail'},
+        {'id': 'CTR-04',
+         'expected': 'linger enabled for ' ~ audit_container_name,
+         'observed': audit_container_linger.stdout | default('absent') | trim,
+         'result': 'pass' if (audit_container_linger.stdout | default('') | trim) == 'Linger=yes' else 'fail'},
+        {'id': 'CTR-05',
+         'expected': 'rootless engine, no rootful socket',
+         'observed': ('rootless ' ~ (audit_container_rootless | bool | string)
+                      ~ '; rootful socket '
+                      ~ ('unreadable' if audit_container_rootful_socket.stat is not defined
+                         else ('present' if audit_container_rootful_socket.stat.exists else 'absent'))),
+         'result': 'pass' if ((audit_container_rootless | bool)
+                              and (audit_container_rootful_socket.stat is defined)
+                              and not audit_container_rootful_socket.stat.exists) else 'fail'}
+      ] }}
+
 - name: The controls are evaluated
   ansible.builtin.set_fact:
     audit_results: >-
@@ -544,7 +808,7 @@
         {'id': 'CON-01', 'expected': 'no /etc/vconsole.conf (console-setup owns the console)',
          'observed': 'present' if audit_vconsole_exists | bool else 'absent',
          'result': 'fail' if audit_vconsole_exists | bool else 'pass'}
-      ] }}
+      ] + (audit_container_controls | default([])) }}
 
 - name: The report directory exists
   ansible.builtin.file:

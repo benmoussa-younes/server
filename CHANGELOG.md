@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-02
+
+### Added
+
+- `audit`: five container controls when the site declares the capability
+  (`podman_enabled`): the `container` account exists with its numbers and is
+  locked, `/etc/subuid` and `/etc/subgid` declare its range, the kernel allows
+  unprivileged user namespaces, the account lingers, and the engine is rootless
+  with no rootful socket. The controls are skipped on a base machine without
+  the capability; the site's manifest still hashes the unit files and the
+  token.
+
+### Fixed
+
+- `audit`: `CTR-02` requires a real subordinate range, not a shape that looks
+  like one. Both files are read whole and the range must be decimal without a
+  leading zero (`^[1-9][0-9]*:[1-9][0-9]*$`, because shadow reads `0100000` as
+  octal 32768, below `SUB_UID_MIN`), start at or above `100000` (Debian's
+  `SUB_UID_MIN`), count at least one, `start + count` at or below `4294967296`,
+  and the same pair for uid and gid. A sibling line is compared as a number,
+  under the decimal and the base-0 reading, and flagged when either reading
+  overlaps the account's range, so a non-canonical spelling
+  (`alice:+100000:65536`, `alice:0100000:65536`, `alice:100000:065536`, a
+  trailing space, a tab or a trailing comment) is flagged whichever reading the
+  kernel takes; the range is never a regular expression, so a malformed line
+  (`container:100000:6553[`) fails the control instead of aborting the run. The
+  previous check only tested `^[0-9]+:[0-9]+$`, so `container:0:0`,
+  `container:100000:0` and `container:0:4294967295` — a range covering root and
+  every uid — passed, and a sibling account given the same range went unseen.
+- `audit`: an identical duplicate line now fails: the ranges are counted from
+  the raw lines, without `unique`, and the account's line count must be one.
+- `audit`: `CTR-05` reports a rootful socket it cannot read as `unreadable` and
+  fails, instead of aborting the audit: `/run/podman` is `0700 root`, so an
+  unprivileged `--check` run could not `stat` the socket.
+- `audit`: the container observations are parsed by separate tasks, because a
+  value set in one `set_fact` is not visible to its siblings. The single task
+  that read its own keys aborted every audit run, with or without the
+  capability.
+- `audit`: the seven container command reads carry `check_mode: false`, like the
+  reads before them, so a `--check` run measures `CTR-01`..`CTR-05` instead of
+  failing them for want of data; the account name is escaped with
+  `regex_escape` before it becomes the account-line pattern of `/etc/subuid` and
+  `/etc/subgid`.
+
 ## [0.3.5] - 2026-12-01
 
 ### Added
@@ -188,7 +232,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/benmoussa-younes/server/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/benmoussa-younes/server/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/benmoussa-younes/server/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/benmoussa-younes/server/compare/v0.3.2...v0.3.3
