@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-03
+
+### Fixed
+
+- `network`: the link's DNS comparison used the full declared value, so a site
+  using the systemd DNSOverTLS server-name suffix (`address#server-name`) never
+  matched the bare addresses `resolvectl` answers with, and the role ran
+  `networkctl reload` plus `networkctl reconfigure` on every converge. The
+  declaration is now reduced once to its addresses (`network_dns_addresses`,
+  `#...` stripped) and compared as a set with the link's readback; a changed
+  declaration or a real address drift still reloads and reconfigures. The
+  generated `.network` file keeps the full `DNS=<address>#<name>` value.
+
 ## [0.3.7] - 2026-12-02
 
 ### Added
@@ -250,7 +263,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/benmoussa-younes/server/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/benmoussa-younes/server/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/benmoussa-younes/server/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/benmoussa-younes/server/compare/v0.3.4...v0.3.5
