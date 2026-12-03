@@ -1,0 +1,56 @@
+---
+- name: The link DNS comparison ignores the DNS-over-TLS server name
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../roles/network/defaults/main.yml
+  tasks:
+    - name: The declared servers and the link's answer are known
+      ansible.builtin.set_fact:
+        network_dns:
+          - 203.0.113.10#server-01.lan.bit-crafts.com
+          - 203.0.113.20#server-02.lan.bit-crafts.com
+        network_declaration:
+          changed: false
+        network_link_dns:
+          stdout: "Link 2 (enp1s0): 203.0.113.20 203.0.113.10"
+
+    - name: The declaration and the link are compared
+      ansible.builtin.include_tasks: ../../roles/network/tasks/compare.yml
+
+    - name: A matching address set does not reconfigure the link
+      ansible.builtin.assert:
+        that:
+          - not (network_link_declaration_stale | bool)
+        fail_msg: >-
+          The DNS-over-TLS server name made the address sets differ, so the
+          role would run networkctl reload and reconfigure on every converge.
+
+    - name: A real declaration change is known
+      ansible.builtin.set_fact:
+        network_declaration:
+          changed: true
+
+    - name: The declaration and the link are compared after a change
+      ansible.builtin.include_tasks: ../../roles/network/tasks/compare.yml
+
+    - name: A changed declaration reconfigures the link
+      ansible.builtin.assert:
+        that:
+          - network_link_declaration_stale | bool
+
+    - name: The link answers with a different address set
+      ansible.builtin.set_fact:
+        network_declaration:
+          changed: false
+        network_link_dns:
+          stdout: "Link 2 (enp1s0): 203.0.113.10 203.0.113.30"
+
+    - name: The declaration and the link are compared after a drift
+      ansible.builtin.include_tasks: ../../roles/network/tasks/compare.yml
+
+    - name: A different address set reconfigures the link
+      ansible.builtin.assert:
+        that:
+          - network_link_declaration_stale | bool

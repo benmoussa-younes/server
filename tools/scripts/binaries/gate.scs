@@ -610,6 +610,10 @@ for playbook in ["playbooks/site.yml", "playbooks/base.yml", "playbooks/audit.ym
         failures.append(problem)
     }
 }
+for problem in execute(root, process.request("ansible-playbook", ["-i", "localhost,", "-c", "local", "tests/network/dns-suffix.yml"]), "network DNS comparison test") {
+    failures.append(problem)
+}
+
 for problem in check_archive(root) {
     failures.append(problem)
 }

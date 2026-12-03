@@ -1,0 +1,17 @@
+---
+- name: The servers the link is using are read as a set
+  ansible.builtin.set_fact:
+    network_link_dns_servers: >-
+      {{ network_link_dns.stdout | default('')
+         | regex_findall(network_link_dns_pattern) | sort }}
+
+- name: The declared servers are read as a set
+  ansible.builtin.set_fact:
+    network_dns_addresses: >-
+      {{ network_dns | map('regex_replace', '#.*$', '') | sort }}
+
+- name: Whether the link declaration is stale is known
+  ansible.builtin.set_fact:
+    network_link_declaration_stale: >-
+      {{ (network_declaration.changed | default(false))
+         or (network_dns_addresses != (network_link_dns_servers | default([]))) }}

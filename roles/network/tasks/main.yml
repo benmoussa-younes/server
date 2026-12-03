@@ -252,11 +252,8 @@
 #
 # The order is deliberately NOT compared: a reordered list is the same set of
 # resolvers, and a spurious `changed` is the defect being fixed here.
-- name: The servers it is using are read as a set
-  ansible.builtin.set_fact:
-    network_link_dns_servers: >-
-      {{ network_link_dns.stdout | default('')
-         | regex_findall(network_link_dns_pattern) | sort }}
+- name: The link's servers are read and the declaration compared
+  ansible.builtin.include_tasks: compare.yml
   when:
     - not network_switch_needed | bool
     - network_dns | length > 0
@@ -272,9 +269,7 @@
     - not network_switch_needed | bool
     - not ansible_check_mode
     - network_dns | length > 0
-    - >-
-      network_declaration.changed
-      or (network_dns | sort != (network_link_dns_servers | default([])))
+    - network_link_declaration_stale | default(false) | bool
   changed_when: false
 
 - name: A changed or stale link declaration is applied now
@@ -285,9 +280,7 @@
     - not network_switch_needed | bool
     - not ansible_check_mode
     - network_dns | length > 0
-    - >-
-      network_declaration.changed
-      or (network_dns | sort != (network_link_dns_servers | default([])))
+    - network_link_declaration_stale | default(false) | bool
   changed_when: true
 
 # Stopping ifupdown killed the DHCP client that wrote /etc/resolv.conf, and
