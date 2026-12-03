@@ -9,8 +9,8 @@
     - name: The declared servers and the link's answer are known
       ansible.builtin.set_fact:
         network_dns:
-          - 203.0.113.10#server-01.lan.bit-crafts.com
-          - 203.0.113.20#server-02.lan.bit-crafts.com
+          - 203.0.113.20#server-02.example.com
+          - 203.0.113.10#server-01.example.com
         network_declaration:
           changed: false
         network_link_dns:
