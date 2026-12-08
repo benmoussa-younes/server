@@ -1,0 +1,99 @@
+#!/usr/bin/scripts run
+
+import "verdict" as verdict
+
+public function note(ok_value: boolean, name: string, detail: string) -> list<string> {
+    return verdict.finding(ok_value, name, detail)
+}
+
+public function read_text(root: path, relative: string) -> string {
+    match filesystem.read_file(root / relative) {
+        ok(content) => {
+            return content
+        }
+        error(_failure) => {
+            return ""
+        }
+    }
+}
+
+public function execute(root: path, request: run_request, name: string) -> list<string> {
+    match process.run(request.with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return note(true, name, "")
+            }
+            let detail = completed.standard_error + "\n" + completed.standard_output
+            return note(false, name, "exit {completed.exit_code}: {detail}")
+        }
+        error(failure) => {
+            return note(false, name, "cannot run {request.program}: {failure.kind}")
+        }
+    }
+}
+
+public function tracked_files(root: path) -> list<string> {
+    match process.run(process.request("git", ["ls-files", "--cached"]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return completed.standard_output.lines()
+            }
+            return []
+        }
+        error(_failure) => {
+            return []
+        }
+    }
+}
+
+public function any_starts(entries: list<string>, prefix: string) -> boolean {
+    for entry in entries {
+        if entry.starts_with(prefix) {
+            return true
+        }
+    }
+    return false
+}
+
+public function first_version_after(text: string, marker: string) -> string {
+    for line in text.lines() {
+        if line.trim_whitespace().starts_with(marker) {
+            let captures = line.capture_groups(r"([0-9]+\.[0-9]+\.[0-9]+)").value_or([])
+            if captures.length() > 0 {
+                return captures.get_at_index(0).value_or("")
+            }
+        }
+    }
+    return ""
+}
+
+public function git_search(root: path, arguments: list<string>, name: string) -> list<string> {
+    match process.run(process.request("git", arguments).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 1 {
+                return note(true, name, "")
+            }
+            if completed.exit_code == 0 {
+                return note(false, name, completed.standard_output.trim_whitespace())
+            }
+            return note(false, name, "git exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}")
+        }
+        error(failure) => {
+            return note(false, name, "cannot run git: {failure.kind}")
+        }
+    }
+}
+
+public function sha256(root: path, relative: string) -> string {
+    match process.run(process.request("sha256sum", [relative]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return completed.standard_output.split(" ").get_at_index(0).value_or("")
+            }
+            return ""
+        }
+        error(_failure) => {
+            return ""
+        }
+    }
+}

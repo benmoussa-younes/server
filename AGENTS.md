@@ -5,6 +5,9 @@ identified, systemd-native base server, shipped as the collection
 `benmoussa.server`. The product is the base machine; a service belongs to the
 site that declares it.
 
+Gate profile: ansible + identity + audit. The `gate` skill names the profile's
+mandatory checks.
+
 ## Build and test
 
 ```sh
@@ -18,6 +21,19 @@ scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
 The gate is the repository's single entry point: the tree, the version, the
 licences, the collection archive and the secret shapes, then the linters and the
 playbooks' syntax. It does not change tracked files.
+
+## Gates
+
+The gate is `tools/scripts/binaries/gate.scs`, built from the `ansible`
+reference (`workstation` at `5c4779b`) and its `modules/gate-*.scs` layout. It
+runs the ansible set — tree, secrets, syntax, `ansible-lint`, `yamllint`, role
+contracts, galaxy archive, `reuse`, shellcheck when the tree ships shell — plus
+`identity` and `audit`; `self` proves the contract. `all` is the default, one
+name runs one check, and `--list` and `--help` exit 0.
+
+The step log is `$TMPDIR/opencode/server/logs/gate.log` (`--log <path>`
+overrides it). Stdout is one `VERDICT` line with the pass and fail counts and
+the log path, which holds the PASS and FAIL detail.
 
 ## Conventions
 

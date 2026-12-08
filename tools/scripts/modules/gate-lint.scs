@@ -1,0 +1,11 @@
+#!/usr/bin/scripts run
+
+import "report" as support
+
+public function check_ansible_lint(root: path) -> list<string> {
+    return support.execute(root, process.request("ansible-lint", ["playbooks", "roles"]), "ansible-lint")
+}
+
+public function check_yamllint(root: path) -> list<string> {
+    return support.execute(root, process.request("yamllint", ["-c", ".yamllint", "roles", "playbooks", "inventories"]), "yamllint")
+}

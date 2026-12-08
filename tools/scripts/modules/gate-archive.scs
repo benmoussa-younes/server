@@ -1,0 +1,99 @@
+#!/usr/bin/scripts run
+
+import "report" as support
+
+public function check(root: path) -> list<string> {
+    let version = support.read_text(root, "VERSION").trim_whitespace()
+    let mutable result: list<string> = []
+    match filesystem.make_temporary_directory("server-gate-") {
+        ok(directory) => {
+            let build = process.run(process.request("ansible-galaxy", ["collection", "build", "--output-path", directory.to_string()]).with_working_directory(root))
+            match build {
+                ok(completed) => {
+                    if completed.exit_code != 0 {
+                        for problem in support.note(false, "collection build", "exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}") {
+                            result.append(problem)
+                        }
+                    } else {
+                        let archive = directory / "benmoussa-server-{version}.tar.gz"
+                        if not filesystem.path_exists(archive) {
+                            for problem in support.note(false, "collection archive", archive.to_string()) {
+                                result.append(problem)
+                            }
+                        } else {
+                            match process.run(process.request("tar", ["-tzf", archive.to_string()])) {
+                                ok(listing) => {
+                                    let entries = listing.standard_output.lines()
+                                    let required = [
+                                        "roles/",
+                                        "playbooks/",
+                                        "meta/runtime.yml",
+                                        "MANIFEST.json",
+                                        "FILES.json",
+                                        "README.md",
+                                        "CHANGELOG.md",
+                                        "LICENSE",
+                                        "NOTICE",
+                                        "REUSE.toml",
+                                        "LICENSES/"
+                                    ]
+                                    let mutable missing: list<string> = []
+                                    for entry in required {
+                                        if not support.any_starts(entries, entry) {
+                                            missing.append(entry)
+                                        }
+                                    }
+                                    let forbidden = [
+                                        "docs/",
+                                        "ci/",
+                                        "bench/",
+                                        "runs/",
+                                        ".github/",
+                                        "tools/",
+                                        ".opencode/",
+                                        "inventories/",
+                                        "AGENTS.md",
+                                        "CONTRIBUTING.md",
+                                        "SECURITY.md"
+                                    ]
+                                    let mutable present: list<string> = []
+                                    for entry in forbidden {
+                                        if support.any_starts(entries, entry) {
+                                            present.append(entry)
+                                        }
+                                    }
+                                    for problem in support.note(missing.length() == 0, "archive content", missing.join(", ")) {
+                                        result.append(problem)
+                                    }
+                                    for problem in support.note(present.length() == 0, "archive exclusion", present.join(", ")) {
+                                        result.append(problem)
+                                    }
+                                }
+                                error(failure) => {
+                                    for problem in support.note(false, "archive listing", failure.kind) {
+                                        result.append(problem)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                error(failure) => {
+                    for problem in support.note(false, "collection build", "cannot run ansible-galaxy: {failure.kind}") {
+                        result.append(problem)
+                    }
+                }
+            }
+            match filesystem.remove_directory_tree(directory) {
+                ok(_) => {}
+                error(_) => {}
+            }
+        }
+        error(failure) => {
+            for problem in support.note(false, "temporary directory", failure.kind) {
+                result.append(problem)
+            }
+        }
+    }
+    return result
+}

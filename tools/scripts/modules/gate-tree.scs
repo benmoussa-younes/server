@@ -1,0 +1,89 @@
+#!/usr/bin/scripts run
+
+import "report" as support
+
+public function check_paths(root: path) -> list<string> {
+    let files = support.tracked_files(root)
+    let mutable result: list<string> = []
+    for problem in support.note(files.length() > 0, "index is not empty", "") {
+        result.append(problem)
+    }
+    let mutable forbidden: list<string> = []
+    for file in files {
+        if file.starts_with("docs/") or file.starts_with("ci/") or file.starts_with("bench/") or file.starts_with("runs/") {
+            forbidden.append(file)
+        }
+        if file.starts_with(".opencode/") {
+            forbidden.append(file)
+        }
+        if file.starts_with("inventories/") and not file.starts_with("inventories/example/") {
+            forbidden.append(file)
+        }
+        if file.starts_with("scripts/") or file.ends_with(".bcs") {
+            forbidden.append(file)
+        }
+    }
+    for problem in support.note(forbidden.length() == 0, "no forbidden path", forbidden.join(", ")) {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_required(root: path) -> list<string> {
+    let required = [
+        "VERSION",
+        "galaxy.yml",
+        "meta/runtime.yml",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE",
+        "NOTICE",
+        "REUSE.toml",
+        "LICENSES/AGPL-3.0-or-later.txt",
+        "playbooks/site.yml",
+        "roles/README.md",
+        "inventories/example/hosts.yml",
+        "tools/scripts/binaries/gate.scs",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml"
+    ]
+    let mutable missing: list<string> = []
+    for file in required {
+        if not filesystem.path_exists(root / file) {
+            missing.append(file)
+        }
+    }
+    return support.note(missing.length() == 0, "required files", missing.join(", "))
+}
+
+public function check_version(root: path) -> list<string> {
+    let version = support.read_text(root, "VERSION").trim_whitespace()
+    let mutable result: list<string> = []
+    for problem in support.note(version.matches(r"^[0-9]+\.[0-9]+\.[0-9]+$").value_or(false), "VERSION is semver", version) {
+        result.append(problem)
+    }
+    let galaxy = support.first_version_after(support.read_text(root, "galaxy.yml"), "version:")
+    for problem in support.note(galaxy == version, "galaxy.yml version", "galaxy={galaxy} VERSION={version}") {
+        result.append(problem)
+    }
+    let identity = support.first_version_after(support.read_text(root, "roles/identity/defaults/main.yml"), "identity_version:")
+    for problem in support.note(identity == version, "identity_version", "identity={identity} VERSION={version}") {
+        result.append(problem)
+    }
+    let changelog = support.read_text(root, "CHANGELOG.md")
+    for problem in support.note(changelog.contains("## [" + version + "]"), "CHANGELOG entry", "no `## [{version}]` heading") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = check_paths(root)
+    for problem in check_required(root) {
+        result.append(problem)
+    }
+    for problem in check_version(root) {
+        result.append(problem)
+    }
+    return result
+}
