@@ -1,6 +1,13 @@
 #!/usr/bin/scripts run
 
-public function line(passed: integer, failed: integer, log: string) -> string {
+public function line(success: boolean) -> string {
+    if success {
+        return "VERDICT: PASS"
+    }
+    return "VERDICT: FAIL"
+}
+
+public function summary(passed: integer, failed: integer, log: string) -> string {
     return "VERDICT: PASS (" + counts(passed, failed) + ", log: " + one_line(log) + ")"
 }
 

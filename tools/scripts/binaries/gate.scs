@@ -188,7 +188,7 @@ if log_problem != "" {
 
 let success = verdict.all_passed(results) and log_problem == ""
 if success {
-    io.write_standard_output_line(verdict.line(passed_checks, failed_checks, log.to_string()))
+    io.write_standard_output_line(verdict.summary(passed_checks, failed_checks, log.to_string()))
 } else {
     let mutable first = verdict.first_failure(results)
     if first == "" {
