@@ -1,0 +1,38 @@
+#!/usr/bin/scripts run
+
+import "report" as support
+
+public function check(root: path) -> list<string> {
+    let files = support.tracked_files(root)
+    let mutable roles: list<string> = []
+    for file in files {
+        if file.starts_with("roles/") {
+            let parts = file.split("/")
+            if parts.length() >= 3 {
+                let name = parts.get_at_index(1).value_or("")
+                if name != "" and not roles.contains(name) {
+                    roles.append(name)
+                }
+            }
+        }
+    }
+    let readme = support.read_text(root, "roles/README.md")
+    let mutable result: list<string> = []
+    for problem in support.note(roles.length() > 0, "role count", "no role found under roles/") {
+        result.append(problem)
+    }
+    for name in roles {
+        let specs = files.contains("roles/" + name + "/meta/argument_specs.yml")
+        let defaults = files.contains("roles/" + name + "/defaults/main.yml")
+        for problem in support.note(specs, "role argument specs", "{name} has no meta/argument_specs.yml") {
+            result.append(problem)
+        }
+        for problem in support.note(defaults, "role defaults", "{name} has no defaults/main.yml") {
+            result.append(problem)
+        }
+        for problem in support.note(readme.contains("| `" + name + "` |"), "role catalog", "roles/README.md does not list {name}") {
+            result.append(problem)
+        }
+    }
+    return result
+}

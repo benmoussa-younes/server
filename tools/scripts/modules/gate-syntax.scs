@@ -1,0 +1,28 @@
+#!/usr/bin/scripts run
+
+import "report" as support
+
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = []
+    for problem in support.execute(root, process.request("ansible-playbook", ["--syntax-check", "playbooks/site.yml"]), "syntax playbooks/site.yml") {
+        result.append(problem)
+    }
+    for playbook in support.tracked_files(root) {
+        if playbook.starts_with("playbooks/") and playbook.ends_with(".yml") and playbook != "playbooks/site.yml" {
+            for problem in support.execute(root, process.request("ansible-playbook", ["--syntax-check", playbook]), "syntax " + playbook) {
+                result.append(problem)
+            }
+        }
+    }
+    for inventory in support.tracked_files(root) {
+        if inventory.starts_with("inventories/") and inventory.ends_with("hosts.yml") {
+            for problem in support.execute(root, process.request("ansible-inventory", ["-i", inventory, "--list"]), "syntax " + inventory) {
+                result.append(problem)
+            }
+        }
+    }
+    for problem in support.execute(root, process.request("ansible-playbook", ["-i", "localhost,", "-c", "local", "tests/network/dns-suffix.yml"]), "network DNS comparison test") {
+        result.append(problem)
+    }
+    return result
+}

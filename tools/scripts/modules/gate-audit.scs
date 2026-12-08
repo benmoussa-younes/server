@@ -1,0 +1,186 @@
+#!/usr/bin/scripts run
+
+import "report" as support
+
+# WHY: augenrules hoists the last `-e` to the tail of the merged file, so one
+# template that ends `-e 1` unlocks the host whatever the others declare.
+function rules_mode(text: string) -> string {
+    let mutable last = ""
+    let mutable immutable = 0
+    for line in text.lines() {
+        let trimmed = line.trim_whitespace()
+        if trimmed != "" and not trimmed.starts_with("#") {
+            last = trimmed
+            if trimmed == "-e 2" {
+                immutable = immutable + 1
+            }
+        }
+    }
+    if last == "-e 2" and immutable == 1 {
+        return ""
+    }
+    return "the last directive is `{last}` and `-e 2` appears {immutable} time(s)"
+}
+
+# WHY: a guard moved under `changed_when:` stops being a guard, and a block
+# that merely contains the text proves the text, not the condition.
+function parent_key(block: list<string>, needle: string) -> string {
+    let mutable index = -1
+    let mutable position = 0
+    for line in block {
+        if line.trim_whitespace() == needle {
+            index = position
+        }
+        position = position + 1
+    }
+    let mutable cursor = index - 1
+    while cursor >= 0 {
+        let trimmed = block.get_at_index(cursor).value_or("").trim_whitespace()
+        if trimmed != "" and not trimmed.starts_with("#") and not trimmed.starts_with("-") {
+            return trimmed
+        }
+        cursor = cursor - 1
+    }
+    return ""
+}
+
+function task_block(lines: list<string>, needle: string) -> list<string> {
+    let mutable block: list<string> = []
+    let mutable result: list<string> = []
+    let mutable found = false
+    for line in lines {
+        if line.trim_whitespace().starts_with("- name:") {
+            if not found and block.length() > 0 and block_contains(block, needle) {
+                result = block
+                found = true
+            }
+            block = []
+        }
+        if not found {
+            block.append(line)
+        }
+    }
+    if not found and block.length() > 0 and block_contains(block, needle) {
+        result = block
+    }
+    return result
+}
+
+function block_contains(block: list<string>, needle: string) -> boolean {
+    for line in block {
+        let trimmed = line.trim_whitespace()
+        # WHY: a commented-out line proves nothing; the gate reads the
+        # declaration, not the comment that once described it.
+        if trimmed.starts_with("#") {
+            continue
+        }
+        if trimmed.contains(needle) {
+            return true
+        }
+    }
+    return false
+}
+
+function block_start(lines: list<string>, name: string) -> integer {
+    let mutable index = 0
+    for line in lines {
+        if line.trim_whitespace() == "- name: " + name {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+function block_has_line(block: list<string>, text: string) -> boolean {
+    # WHY: the declaration is compared on WHOLE lines, so a trailing comment
+    # cannot satisfy a check and a formatting change is red instead of accepted.
+    for line in block {
+        if line.trim_whitespace() == text {
+            return true
+        }
+    }
+    return false
+}
+
+# WHY: the loaded ruleset must end immutable, which the security audit measured
+# on both editions; `-e 2` locks the configuration, not the log content, and an
+# immutable host can neither clear nor load, so the role reconciles from the
+# observed state and reads the kernel's answer back. The checks are structural:
+# every rules file ends `-e 2`, each guard is its task's `when:`, the readback
+# is the assert's `that:`, and the AUD-01 line measures `enabled 2`.
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = []
+    let mutable rules_files: list<string> = ["roles/hardening/templates/audit-hardening.rules.j2"]
+    for file in support.tracked_files(root) {
+        if file.starts_with("roles/") and (file.ends_with(".rules") or file.ends_with(".rules.j2")) and file != "roles/hardening/templates/audit-hardening.rules.j2" {
+            rules_files.append(file)
+        }
+    }
+    for file in rules_files {
+        let defect = rules_mode(support.read_text(root, file))
+        for problem in support.note(defect == "", "audit rules end immutable", "{file}: {defect}") {
+            result.append(problem)
+        }
+    }
+    let tasks = support.read_text(root, "roles/hardening/tasks/main.yml")
+    let lines = tasks.lines()
+    let guard = "- \"'enabled 2' not in (hardening_audit_state_before.stdout | default(''))\""
+    let assert_needle = "- \"'enabled 2' in (hardening_audit_state_after.stdout | default(''))\""
+    let read_name = "The running audit ruleset is read"
+    let clear_name = "The running audit ruleset is cleared on a mutable host"
+    let load_name = "The declared audit ruleset is loaded on a mutable host"
+    let back_name = "The running audit ruleset is read back"
+    let assert_name = "The loaded audit ruleset is immutable"
+    for problem in support.note((block_has_line(task_block(lines, read_name), "cmd: /usr/sbin/auditctl -s")
+                                  and block_has_line(task_block(lines, read_name), "register: hardening_audit_state_before")),
+                                 "audit state read",
+                                 "the role does not run `auditctl -s` into hardening_audit_state_before before the clear") {
+        result.append(problem)
+    }
+    for problem in support.note((block_has_line(task_block(lines, clear_name), "cmd: /usr/sbin/auditctl -D")
+                                  and parent_key(task_block(lines, clear_name), guard) == "when:"),
+                                 "audit clear guard",
+                                 "the clear is not guarded by a `when:` condition on the observed state") {
+        result.append(problem)
+    }
+    for problem in support.note((block_has_line(task_block(lines, load_name), "cmd: /usr/sbin/augenrules --load")
+                                  and parent_key(task_block(lines, load_name), guard) == "when:"),
+                                 "audit load guard",
+                                 "the load is not guarded by a `when:` condition on the observed state") {
+        result.append(problem)
+    }
+    for problem in support.note((block_has_line(task_block(lines, back_name), "cmd: /usr/sbin/auditctl -s")
+                                  and block_has_line(task_block(lines, back_name), "register: hardening_audit_state_after")),
+                                 "audit readback",
+                                 "the role does not read the running ruleset back after the load") {
+        result.append(problem)
+    }
+    for problem in support.note((block_has_line(task_block(lines, assert_name), assert_needle)
+                                  and parent_key(task_block(lines, assert_name), assert_needle) == "that:"),
+                                 "audit final assert",
+                                 "the role does not assert the loaded ruleset is `enabled 2` as a `that:` test") {
+        result.append(problem)
+    }
+    let read_index = block_start(lines, read_name)
+    let clear_index = block_start(lines, clear_name)
+    let load_index = block_start(lines, load_name)
+    let back_index = block_start(lines, back_name)
+    let assert_index = block_start(lines, assert_name)
+    for problem in support.note(read_index >= 0 and clear_index >= 0 and load_index >= 0
+                                 and back_index >= 0 and assert_index >= 0
+                                 and read_index < clear_index and clear_index < load_index
+                                 and load_index < back_index and back_index < assert_index,
+                                 "audit reconcile order",
+                                 "the tasks are not ordered read, clear, load, read back, assert") {
+        result.append(problem)
+    }
+    let measure = support.read_text(root, "roles/audit/tasks/main.yml").lines()
+    for problem in support.note((block_has_line(measure, "'result': 'pass' if audit_audit_enabled == '2' else 'fail'\},")
+                                  and not block_has_line(measure, "'result': 'pass' if audit_audit_enabled == '1' else 'fail'\},")),
+                                 "audit measure expects immutable",
+                                 "roles/audit does not measure the loaded ruleset as `enabled 2` on the AUD-01 result line") {
+        result.append(problem)
+    }
+    return result
+}
