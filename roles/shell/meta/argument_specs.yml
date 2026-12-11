@@ -66,11 +66,44 @@ argument_specs:
         type: str
         required: false
         description: Where the distribution's kernel line is preserved.
-      shell_motd_mounts:
+      shell_motd_disks:
         type: list
-        elements: str
+        elements: dict
         required: false
-        description: The filesystems the dashboard reports.
+        description: >-
+          The storage devices the dashboard reports, one line each. An empty
+          list lists every physical disk; a RAID array is declared as its md
+          device so its members are not counted twice.
+        options:
+          device:
+            type: str
+            required: true
+            description: The kernel name of the device, without `/dev/`.
+          label:
+            type: str
+            required: true
+            description: The name the dashboard shows for the device.
+      shell_motd_backup_units:
+        type: list
+        elements: dict
+        required: false
+        description: >-
+          The timer-driven backup services the dashboard summarises. A service
+          absent on the host is skipped; the timer is the service's name with
+          `.timer`.
+        options:
+          unit:
+            type: str
+            required: true
+            description: The systemd service the timer runs.
+          label:
+            type: str
+            required: true
+            description: The short name the dashboard shows for the unit.
+          max_age_hours:
+            type: int
+            required: true
+            description: The oldest last run the dashboard accepts, in hours.
       shell_motd_labels:
         type: dict
         required: false

@@ -1,29 +1,21 @@
 #!/bin/sh
-# {{ ansible_managed }}
 # SPDX-License-Identifier: AGPL-3.0-or-later
-#
-# The login dashboard. pam_motd runs the scripts in /etc/update-motd.d/ and
-# writes their output to /run/motd.dynamic, so this is shown on the console and
-# over SSH alike. It is root-owned code executed at every interactive login:
-# no network, no user input, and nothing written outside /run.
-#
-# Every command below exists on a Debian base. `LC_ALL=C` makes the parsing
-# locale-independent; the labels come from `shell_motd_labels` and the decimal
-# comma is printed literally, so the output does not depend on the caller.
 
 LC_ALL=C
 export LC_ALL
 
 {% macro padded(text) %}{{ text }}{{ ' ' * (13 - (text | length)) }}{% endmacro %}
+{% if shell_motd_disks %}
+disk_width={{ shell_motd_disks | map(attribute='label') | map('length') | max }}
+{% else %}
+disk_width=10
+{% endif %}
 
 reset=""
 dim=""
 green=""
 yellow=""
 red=""
-# pam_motd runs this through run-parts with a stripped environment: measured
-# on the bench host (2026-10-22), the script saw only PATH and PWD, no TERM and no
-# TTY. `NO_COLOR` cannot reach it, so the role variable is the only switch.
 use_color="{{ shell_motd_color | lower }}"
 if [ "$use_color" = "true" ]; then
 	esc=$(printf '\033')
@@ -34,9 +26,6 @@ if [ "$use_color" = "true" ]; then
 	reset="${esc}[0m"
 fi
 
-# Labels are padded to 13 DISPLAY columns by the Jinja macro above: Jinja
-# counts characters, while the rendered script runs under LC_ALL=C where
-# `printf %-13s` and awk `length()` would count bytes.
 line() {
 	printf '  %s%s%s %s\n' "$dim" "$1" "$reset" "$2"
 }
@@ -47,9 +36,17 @@ fmt_gio() {
 
 fmt_size() {
 	awk -v k="$1" 'BEGIN {
-		if (k >= 1048576) printf "%.1f Gio", k / 1048576
+		if (k >= 1073741824) printf "%.1f Tio", k / 1073741824
+		else if (k >= 1048576) printf "%.1f Gio", k / 1048576
 		else printf "%.0f Mio", k / 1024
 	}' | tr '.' ','
+}
+
+format_age() {
+	if [ "$1" -lt 3600 ]; then printf '%d min' "$(( $1 / 60 ))"
+	elif [ "$1" -lt 86400 ]; then printf '%d h' "$(( $1 / 3600 ))"
+	else printf '%d j' "$(( $1 / 86400 ))"
+	fi
 }
 
 printf '%s%s %s%s\n' "$green" "{{ identity_name }}" "{{ identity_version }}" "$reset"
@@ -58,10 +55,6 @@ printf '%s\n' "─────────────────────�
 line "{{ padded(shell_motd_labels.host) }}" "$(uname -n)"
 
 debian=$(cat /etc/debian_version 2>/dev/null || true)
-# The system is the edition this product installs, so the row names it first and
-# the Debian base second. The kernel is shown as its version alone: the ABI
-# suffix (`+deb13-amd64`) carries the architecture and the build, and the row
-# is read at a glance, not compared.
 kernel=$(uname -r)
 kernel=${kernel%%+*}
 kernel=${kernel%%-*}
@@ -94,21 +87,49 @@ else
 fi
 line "{{ padded(shell_motd_labels.memory) }}" "$(fmt_gio "$mem_used") Gio / $(fmt_gio "$mem_total") Gio (${mem_percent} %) · {{ shell_motd_labels.swap }} ${swap_text}"
 
-for mount in{% for item in shell_motd_mounts %} {{ item | quote }}{% endfor %}; do
-	[ -d "$mount" ] || continue
-	df_line=$(df -P -k "$mount" 2>/dev/null | awk 'NR == 2 { print $3" "$2" "$5 }')
-	[ -n "$df_line" ] || continue
-	read -r used total percent <<EOF
-$df_line
+disk_specs="{% for item in shell_motd_disks %}{{ item.device }}|{{ item.label }}
+{% endfor %}"
+if [ -z "$disk_specs" ]; then
+	disk_specs=$(lsblk -d -n -o NAME,TYPE 2>/dev/null | awk '$2 == "disk" { print $1"|"$1 }')
+fi
+disk_first=1
+while IFS='|' read -r device display; do
+	[ -n "$device" ] || continue
+	[ -n "$display" ] || display=$device
+	total_bytes=$(lsblk -b -d -n -o SIZE "/dev/$device" 2>/dev/null || true)
+	[ -n "$total_bytes" ] || continue
+	total_kb=$((total_bytes / 1024))
+	used_kb=0
+	seen=""
+	mounts=$(lsblk -nr -o MOUNTPOINTS "/dev/$device" 2>/dev/null | awk 'NF')
+	while IFS= read -r mount; do
+		[ -n "$mount" ] || continue
+		[ -d "$mount" ] || continue
+		df_line=$(df -P -k "$mount" 2>/dev/null | awk 'NR == 2 { print $1" "$3 }')
+		[ -n "$df_line" ] || continue
+		source=${df_line%% *}
+		used=${df_line##* }
+		case " $seen " in *" $source "*) continue ;; esac
+		seen="$seen $source"
+		used_kb=$((used_kb + used))
+	done <<EOF
+$mounts
 EOF
-	percent=${percent%\%}
-	if [ "$mount" = "/" ]; then
+	if [ "$total_kb" -gt 0 ]; then
+		percent=$((used_kb * 100 / total_kb))
+	else
+		percent=0
+	fi
+	if [ "$disk_first" -eq 1 ]; then
 		label="{{ padded(shell_motd_labels.storage) }}"
+		disk_first=0
 	else
 		label="{{ ' ' * 13 }}"
 	fi
-	line "$label" "${mount} : $(fmt_size "$used") / $(fmt_size "$total") (${percent} % {{ shell_motd_labels.used }})"
-done
+	line "$label" "$(printf '%-*s %9s / %9s  %3s %%' "$disk_width" "$display" "$(fmt_size "$used_kb")" "$(fmt_size "$total_kb")" "$percent")"
+done <<EOF
+$disk_specs
+EOF
 
 gateway=$(ip route show default 2>/dev/null | awk '/^default/ { print $3; exit }')
 network_lines=$(ip -o -4 addr show scope global 2>/dev/null |
@@ -151,6 +172,61 @@ else
 	update_text="${update_text} · {{ shell_motd_labels.reboot_not_required }}"
 fi
 line "{{ padded(shell_motd_labels.updates) }}" "$update_text"
+
+{% if shell_motd_backup_units %}
+backup_failures=""
+backup_unarmed=""
+backup_never=""
+backup_stale=""
+backup_details=""
+backup_checked=0
+for spec in{% for item in shell_motd_backup_units %} "{{ item.unit }}|{{ item.label }}|{{ item.max_age_hours }}"{% endfor %}; do
+	IFS='|' read -r unit label max_age <<EOF
+$spec
+EOF
+	[ -n "$unit" ] || continue
+	[ "$(systemctl show -p LoadState --value "$unit" 2>/dev/null || true)" = "not-found" ] && continue
+	backup_checked=$((backup_checked + 1))
+	timer=${unit%.service}.timer
+	result=$(systemctl show -p Result --value "$unit" 2>/dev/null || true)
+	state=$(systemctl show -p ActiveState --value "$unit" 2>/dev/null || true)
+	timer_state=$(systemctl is-active "$timer" 2>/dev/null || true)
+	if [ "$state" = "failed" ] || { [ -n "$result" ] && [ "$result" != "success" ]; }; then
+		backup_failures="${backup_failures}${backup_failures:+, }$label"
+		continue
+	fi
+	if [ "$timer_state" != "active" ]; then
+		backup_unarmed="${backup_unarmed}${backup_unarmed:+, }$label"
+		continue
+	fi
+	last=$(systemctl show -p LastTriggerUSec --value "$timer" 2>/dev/null || true)
+	last_epoch=$(date -d "$last" +%s 2>/dev/null || echo 0)
+	if [ -z "$last" ] || [ "$last_epoch" -le 0 ]; then
+		backup_never="${backup_never}${backup_never:+, }$label"
+		continue
+	fi
+	age=$(( $(date +%s) - last_epoch ))
+	if [ "$age" -gt $((max_age * 3600)) ]; then
+		backup_stale="${backup_stale}${backup_stale:+, }$label ($(format_age "$age"))"
+		continue
+	fi
+	backup_details="${backup_details} · $label $(format_age "$age")"
+done
+if [ "$backup_checked" -gt 0 ]; then
+	if [ -n "$backup_failures" ]; then
+		backup_text="${red}{{ shell_motd_labels.backup_failed }} : $backup_failures${reset}"
+	elif [ -n "$backup_unarmed" ]; then
+		backup_text="${red}{{ shell_motd_labels.backup_unarmed }} : $backup_unarmed${reset}"
+	elif [ -n "$backup_never" ]; then
+		backup_text="${red}{{ shell_motd_labels.backup_never }} : $backup_never${reset}"
+	elif [ -n "$backup_stale" ]; then
+		backup_text="${yellow}{{ shell_motd_labels.backup_stale }} : $backup_stale${reset}"
+	else
+		backup_text="${green}{{ shell_motd_labels.backup_clean }}${reset}${backup_details}"
+	fi
+	line "{{ padded(shell_motd_labels.backups) }}" "$backup_text"
+fi
+{% endif %}
 
 failed=$(systemctl show -p NFailedUnits --value 2>/dev/null || true)
 case "$failed" in
