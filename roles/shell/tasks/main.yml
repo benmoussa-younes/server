@@ -167,6 +167,10 @@
   check_mode: false
   when: not ansible_check_mode
 
+- name: The declared services are read
+  ansible.builtin.service_facts:
+  when: not ansible_check_mode
+
 - name: The dashboard renders the declared rows
   ansible.builtin.assert:
     that:
@@ -180,7 +184,10 @@
       - >-
         (shell_motd_disks | map(attribute='label') | select('in', shell_motd_render.stdout) | list | length)
         == (shell_motd_disks | length)
-      - "(shell_motd_backup_units | length) == 0 or (shell_motd_labels.backups in shell_motd_render.stdout)"
+      - >-
+        (shell_motd_backup_units | map(attribute='unit')
+        | select('in', ansible_facts.services) | list | length) == 0
+        or (shell_motd_labels.backups in shell_motd_render.stdout)
     fail_msg: >-
       {{ inventory_hostname }}: `{{ shell_motd_script }}` did not render the
       declared dashboard. Read back:
