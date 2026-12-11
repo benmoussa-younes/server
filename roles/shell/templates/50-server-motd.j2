@@ -89,7 +89,7 @@ disk_specs=$(cat <<'EOF'
 EOF
 )
 if [ -z "$disk_specs" ]; then
-	disk_specs=$(lsblk -d -n -o NAME,TYPE 2>/dev/null | awk '$2 == "disk" { printf "%-10s|%-10s\n", $1, $1 }')
+	disk_specs=$(lsblk -d -n -o NAME,TYPE 2>/dev/null | awk '$2 == "disk" { printf "%s|%-10s\n", $1, $1 }')
 fi
 disk_first=1
 while IFS='|' read -r device display; do
