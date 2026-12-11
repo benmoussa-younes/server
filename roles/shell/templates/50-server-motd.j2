@@ -5,11 +5,7 @@ LC_ALL=C
 export LC_ALL
 
 {% macro padded(text) %}{{ text }}{{ ' ' * (13 - (text | length)) }}{% endmacro %}
-{% if shell_motd_disks %}
-disk_width={{ shell_motd_disks | map(attribute='label') | map('length') | max }}
-{% else %}
-disk_width=10
-{% endif %}
+{% set disk_width = (shell_motd_disks | map(attribute='label') | map('length') | max) if shell_motd_disks else 10 %}
 
 reset=""
 dim=""
@@ -87,21 +83,28 @@ else
 fi
 line "{{ padded(shell_motd_labels.memory) }}" "$(fmt_gio "$mem_used") Gio / $(fmt_gio "$mem_total") Gio (${mem_percent} %) · {{ shell_motd_labels.swap }} ${swap_text}"
 
-disk_specs="{% for item in shell_motd_disks %}{{ item.device }}|{{ item.label }}
-{% endfor %}"
+disk_specs=$(cat <<'EOF'
+{% for item in shell_motd_disks %}{{ item.device }}|{{ item.label }}{{ ' ' * (disk_width - (item.label | length)) }}
+{% endfor %}
+EOF
+)
 if [ -z "$disk_specs" ]; then
-	disk_specs=$(lsblk -d -n -o NAME,TYPE 2>/dev/null | awk '$2 == "disk" { print $1"|"$1 }')
+	disk_specs=$(lsblk -d -n -o NAME,TYPE 2>/dev/null | awk '$2 == "disk" { printf "%-10s|%-10s\n", $1, $1 }')
 fi
 disk_first=1
 while IFS='|' read -r device display; do
 	[ -n "$device" ] || continue
 	[ -n "$display" ] || display=$device
-	total_bytes=$(lsblk -b -d -n -o SIZE "/dev/$device" 2>/dev/null || true)
+	case "$device" in
+		/*) device_path=$device ;;
+		*) device_path=/dev/$device ;;
+	esac
+	total_bytes=$(lsblk -b -d -n -o SIZE "$device_path" 2>/dev/null || true)
 	[ -n "$total_bytes" ] || continue
 	total_kb=$((total_bytes / 1024))
 	used_kb=0
 	seen=""
-	mounts=$(lsblk -nr -o MOUNTPOINTS "/dev/$device" 2>/dev/null | awk 'NF')
+	mounts=$(lsblk -nr -o MOUNTPOINTS "$device_path" 2>/dev/null | awk 'NF')
 	while IFS= read -r mount; do
 		[ -n "$mount" ] || continue
 		[ -d "$mount" ] || continue
@@ -126,7 +129,7 @@ EOF
 	else
 		label="{{ ' ' * 13 }}"
 	fi
-	line "$label" "$(printf '%-*s %9s / %9s  %3s %%' "$disk_width" "$display" "$(fmt_size "$used_kb")" "$(fmt_size "$total_kb")" "$percent")"
+	line "$label" "$(printf '%s %9s / %9s  %3s %%' "$display" "$(fmt_size "$used_kb")" "$(fmt_size "$total_kb")" "$percent")"
 done <<EOF
 $disk_specs
 EOF
@@ -180,7 +183,7 @@ backup_never=""
 backup_stale=""
 backup_details=""
 backup_checked=0
-for spec in{% for item in shell_motd_backup_units %} "{{ item.unit }}|{{ item.label }}|{{ item.max_age_hours }}"{% endfor %}; do
+for spec in{% for item in shell_motd_backup_units %} {{ (item.unit ~ '|' ~ item.label ~ '|' ~ (item.max_age_hours | string)) | quote }}{% endfor %}; do
 	IFS='|' read -r unit label max_age <<EOF
 $spec
 EOF

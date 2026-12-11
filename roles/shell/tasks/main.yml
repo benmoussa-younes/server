@@ -7,9 +7,6 @@
     group: root
     mode: "0755"
 
-# A minimal Debian install does not necessarily carry the site's locale. The
-# archive is the machine's, not the shell's: generate the declared locale once,
-# before the environment points at it.
 - name: The available locales are read
   ansible.builtin.command:
     cmd: locale -a
@@ -28,9 +25,6 @@
     - (shell_messages_locale | regex_replace('UTF-8$', 'utf8')) not in shell_available_locales.stdout_lines
   changed_when: true
 
-# 0644 root:root, not 0600 and not +x. `/etc/profile` sources only what it can
-# READ; a 0600 file is silently skipped for every non-root user, and a file
-# writable by anyone is code execution at every login.
 - name: The login environment is declared
   ansible.builtin.template:
     src: server-env.sh.j2
@@ -49,9 +43,6 @@
     mode: "0644"
   register: shell_alias_declaration
 
-# A new `tmux` window, or `su` without `-`, reads neither `/etc/profile` nor
-# `/etc/profile.d`: it would keep the `007` umask that `pam_umask` computed.
-# The same declarations are therefore sourced from the interactive shell's file.
 - name: The interactive shell sources the same declarations
   ansible.builtin.blockinfile:
     path: "{{ shell_bashrc }}"
@@ -62,18 +53,12 @@
     group: root
     mode: "0644"
     block: |
-      # A non-login interactive shell reads this file and nothing in /etc/profile.
       for _bc_file in {{ shell_env_file }} {{ shell_alias_file }}; do
       	[ -r "$_bc_file" ] && . "$_bc_file"
       done
       unset _bc_file
   register: shell_bashrc_declaration
 
-# The login display. Debian's second `pam_motd.so noupdate` line still
-# displays the DEFAULT paths (`/etc/motd`, then `/etc/motd.d/`), so the old
-# static file was shown in addition to `identity`'s `/etc/motd`. One owner per
-# surface: `identity` keeps the footer in `/etc/motd`, this role owns the
-# dashboard in `/etc/update-motd.d/`.
 - name: The update-motd directory exists
   ansible.builtin.file:
     path: "{{ shell_motd_script | dirname }}"
@@ -91,18 +76,11 @@
     mode: "0755"
   register: shell_motd_declaration
 
-# A renamed file in `/etc/motd.d/` would STILL be displayed: pam_motd reads
-# every file in the directory. The file is this role's own, not a package's, so
-# it is removed rather than retired in place.
 - name: The duplicate static banner is removed
   ansible.builtin.file:
     path: "{{ shell_motd_retired_banner }}"
     state: absent
 
-# `base-files` ships `/etc/update-motd.d/10-uname`, whose `uname -snrvm` line
-# would precede the dashboard. A package file is never edited: it is diverted.
-# The target is outside `/etc/update-motd.d/` because every file left there is
-# still executed by pam_motd.
 - name: The retired-script directory exists
   ansible.builtin.file:
     path: "{{ shell_motd_uname_divert | dirname }}"
@@ -121,8 +99,6 @@
       - "{{ shell_motd_uname_source }}"
     creates: "{{ shell_motd_uname_divert }}"
 
-# --- the result is checked, not assumed --------------------------------------
-
 - name: The session settings are read back from a login shell
   ansible.builtin.command:
     cmd: >-
@@ -138,12 +114,6 @@
     - accounts_human.name is defined
 
 - name: The login shell really applies the declared environment
-  # The four values that were wrong on a real machine: the umask `pam_umask`
-  # rewrote, a missing umask at all, and an `ls` that stayed the binary.
-  #
-  # `umask` prints four digits (`0027`) while the declaration may be written
-  # `027`; the leading zeros are stripped on both sides, so the comparison is on
-  # the value and not on its spelling.
   ansible.builtin.assert:
     that:
       - >-
@@ -189,8 +159,6 @@
   when: not ansible_check_mode
 
 - name: The dashboard is rendered
-  # The login itself is the real proof; this catches a script that does not run
-  # at all before an operator meets it.
   ansible.builtin.command:
     argv:
       - "{{ shell_motd_script }}"
@@ -199,15 +167,20 @@
   check_mode: false
   when: not ansible_check_mode
 
-- name: The dashboard names the machine and what it runs
+- name: The dashboard renders the declared rows
   ansible.builtin.assert:
     that:
       - "(identity_name ~ ' ' ~ identity_version) in shell_motd_render.stdout"
       - "ansible_facts['hostname'] in shell_motd_render.stdout"
       - "shell_motd_labels.host in shell_motd_render.stdout"
       - "shell_motd_labels.memory in shell_motd_render.stdout"
+      - "shell_motd_labels.storage in shell_motd_render.stdout"
       - "shell_motd_labels.network in shell_motd_render.stdout"
       - "shell_motd_labels.units in shell_motd_render.stdout"
+      - >-
+        (shell_motd_disks | map(attribute='label') | select('in', shell_motd_render.stdout) | list | length)
+        == (shell_motd_disks | length)
+      - "(shell_motd_backup_units | length) == 0 or (shell_motd_labels.backups in shell_motd_render.stdout)"
     fail_msg: >-
       {{ inventory_hostname }}: `{{ shell_motd_script }}` did not render the
       declared dashboard. Read back:

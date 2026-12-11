@@ -73,12 +73,15 @@ argument_specs:
         description: >-
           The storage devices the dashboard reports, one line each. An empty
           list lists every physical disk; a RAID array is declared as its md
-          device so its members are not counted twice.
+          device so its members are not counted twice. A device path is used as
+          is; a kernel name is prefixed with `/dev/`.
         options:
           device:
             type: str
             required: true
-            description: The kernel name of the device, without `/dev/`.
+            description: >-
+              The device path (`/dev/disk/by-id/...`) or its kernel name. A
+              stable identity across a reboot uses `/dev/disk/by-id/`.
           label:
             type: str
             required: true
