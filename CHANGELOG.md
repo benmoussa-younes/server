@@ -284,7 +284,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/benmoussa-younes/server/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/benmoussa-younes/server/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/benmoussa-younes/server/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/benmoussa-younes/server/compare/v0.3.5...v0.3.6
@@ -296,4 +297,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.3.0]: https://github.com/benmoussa-younes/server/compare/v0.1.0...v0.3.0
 [0.1.0]: https://github.com/benmoussa-younes/server/releases/tag/v0.1.0
 
-[0.3.9]: https://github.com/benmoussa-younes/server/compare/v0.3.8...v0.3.9
