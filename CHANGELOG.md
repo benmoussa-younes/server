@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `shell`: the login dashboard reports storage one line per device instead of
+  one line per mount point: the device's size and the used space of the
+  filesystems it carries, with an empty `shell_motd_disks` listing every
+  physical disk and a RAID array declared as its `md` device so its members are
+  not counted twice. A device is named by path (`/dev/disk/by-id/...`) for an
+  identity that survives a reboot, or by kernel name. It also adds a
+  `Sauvegardes` row driven by `shell_motd_backup_units`: green `cohérent` with
+  the age of each unit's last run, or the failed, stopped, never-run or stale
+  unit named.
+
+### Changed
+
+- `shell`: `shell_motd_mounts` is replaced by `shell_motd_disks`, and the
+  `used` label is removed. A site that overrides `shell_motd_labels` must add
+  `backups`, `backup_clean`, `backup_failed`, `backup_stale`, `backup_unarmed`
+  and `backup_never`.
+
 ## [0.3.8] - 2026-12-03
 
 ### Fixed
