@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-11
+
 ### Added
 
 - `shell`: the login dashboard reports storage one line per device instead of
@@ -293,3 +295,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.3.1]: https://github.com/benmoussa-younes/server/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/benmoussa-younes/server/compare/v0.1.0...v0.3.0
 [0.1.0]: https://github.com/benmoussa-younes/server/releases/tag/v0.1.0
+
+[0.3.9]: https://github.com/benmoussa-younes/server/compare/v0.3.8...v0.3.9
