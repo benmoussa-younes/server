@@ -37,6 +37,9 @@ the log path, which holds the PASS and FAIL detail.
 
 ## Conventions
 
+- No comment in a playbook, a role or a template: the task names, the variable
+  names and `meta/argument_specs.yml` describe the behaviour. A reason lives in
+  the commit body and the role catalog.
 - Only `ansible.builtin` is used; `requirements.yml` declares no collection.
 - systemd end to end: one owner for the link (`systemd-networkd`), one for the
   resolver, one for the clock. A host that runs NetworkManager is refused.
