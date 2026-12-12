@@ -14,7 +14,6 @@ common_packages:
   - apt-utils
   - curl
   - wget
-  - rsync
   - git
   - nano           # the one editor; EDITOR points at it (see below)
   - less
@@ -112,6 +111,7 @@ common_absent_packages:
   # later reinstall cannot start it again.
   - bluez
   - bluetooth
+  - rsync                # an rsync daemon serves a file tree without sshd's control
 
 common_directories:
   - /etc/server
