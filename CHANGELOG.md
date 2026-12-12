@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
 ### Added
 
 - `security`: `su` is restricted to a group the product creates and keeps empty
@@ -332,7 +334,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/benmoussa-younes/server/compare/v0.3.9...v0.4.0
 [0.3.9]: https://github.com/benmoussa-younes/server/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/benmoussa-younes/server/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/benmoussa-younes/server/compare/v0.3.6...v0.3.7
