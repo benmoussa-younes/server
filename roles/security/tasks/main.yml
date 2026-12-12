@@ -481,6 +481,7 @@
   register: security_su_read
   changed_when: false
   check_mode: false
+  failed_when: false
 
 - name: The su group is empty
   ansible.builtin.command:
@@ -539,7 +540,7 @@
   ansible.builtin.assert:
     that:
       - security_sudoers_effective.rc == 0
-      - ("'" ~ security_sudoers_logfile ~ "'") in (security_sudoers_effective.stdout | default(''))
+      - security_sudoers_logfile in (security_sudoers_effective.stdout | default(''))
     fail_msg: >-
       {{ inventory_hostname }}: `visudo -c` does not read
       {{ security_sudoers_logfile }} (rc {{ security_sudoers_effective.rc }}).

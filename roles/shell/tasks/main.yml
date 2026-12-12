@@ -105,7 +105,8 @@
       sudo -u {{ accounts_human.name }} -H bash -lc 'echo "UMASK=$(umask)";
       echo "LANG=$LANG"; echo "LC_MESSAGES=$LC_MESSAGES";
       echo "HISTSIZE=$HISTSIZE"; echo "TMOUT=$TMOUT";
-      echo "TMOUT_READONLY=$(declare -p TMOUT 2>/dev/null)"; type -t ls'
+      echo "TMOUT_DECL=$(declare -p TMOUT 2>/dev/null)";
+      type -t ls'
   register: shell_effective
   changed_when: false
   check_mode: false
@@ -124,7 +125,8 @@
       - "'LC_MESSAGES=' ~ shell_messages_locale in shell_effective.stdout"
       - "'HISTSIZE=' ~ (shell_hist_size | string) in shell_effective.stdout"
       - "'TMOUT=' ~ (shell_timeout | string) in shell_effective.stdout"
-      - "'declare -xr TMOUT=' ~ (shell_timeout | string) in shell_effective.stdout"
+      - shell_effective.stdout is search('TMOUT_DECL=declare -[a-z]*r[a-z]* ')
+      - shell_effective.stdout is search('TMOUT_DECL=declare -[a-z]*x[a-z]* ')
       - "'function' in shell_effective.stdout"
     fail_msg: >-
       {{ inventory_hostname }}: a login shell does not apply the declared

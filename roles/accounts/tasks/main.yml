@@ -126,7 +126,7 @@
   ansible.builtin.command:
     argv:
       - awk
-      - -F:
+      - "-F:"
       - '$3 >= 1000 && $7 !~ /(nologin|false)$/ {print $6}'
       - /etc/passwd
   register: accounts_login_homes
@@ -144,16 +144,13 @@
 
 - name: The initialization files are closed to the group and to others
   ansible.builtin.file:
-    path: "{{ item.1.path }}"
-    state: "{{ 'directory' if (item.1.isdir | default(false)) else 'file' }}"
-    mode: "{{ 'u-s,g-wx,o=' if (item.1.isdir | default(false)) else 'u-s,g-wxs,o=' }}"
-  loop: >-
-    {{ query('ansible.builtin.subelements',
-             accounts_init_files.results | selectattr('files', 'defined') | list,
-             'files') }}
+    path: "{{ item.path }}"
+    state: "{{ 'directory' if (item.isdir | default(false)) else 'file' }}"
+    mode: "{{ 'u-s,g-wx,o=' if (item.isdir | default(false)) else 'u-s,g-wxs,o=' }}"
+  loop: "{{ accounts_init_files.files | default([]) }}"
   loop_control:
-    label: "{{ item.1.path }}"
-  when: not (item.1.islnk | default(false))
+    label: "{{ item.path }}"
+  when: not (item.islnk | default(false))
 
 - name: The initialization files that are still too open are listed
   ansible.builtin.command:

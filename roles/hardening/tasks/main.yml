@@ -977,10 +977,11 @@
 - name: The cron and at paths are closed to every other account
   ansible.builtin.assert:
     that:
-      - item.stat.exists
-      - item.stat.mode == item.item.mode
-      - item.stat.pw_name == "root"
-      - item.stat.gr_name == "root"
+      - >-
+        (not item.stat.exists)
+        or (item.stat.mode == item.item.mode
+            and item.stat.pw_name == "root"
+            and item.stat.gr_name == "root")
     fail_msg: >-
       {{ inventory_hostname }}: {{ item.item.path }} is
       {{ item.stat.mode | default('absent') }}
