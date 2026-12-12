@@ -1,7 +1,7 @@
 #!/usr/bin/scripts run
 
-import "contract" as contract
-import "report" as support
+import "../modules/contract" as contract
+import "../modules/report" as support
 
 public function check(root: path, executed: list<string>) -> list<string> {
     let profile = contract.profile()
