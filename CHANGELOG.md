@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `security`: `su` is restricted to a group the product creates and keeps empty
+  (`security_su_group`, `sugroup` by default) through
+  `pam_wheel.so use_uid group=`; root keeps `su` through `pam_rootok`. `sudo`
+  writes every command to `/var/log/sudo.log` (`security_sudo_logfile`) from a
+  drop-in validated by `visudo -cf`.
+- `security`: `security_password_history` (24) sets the number of remembered
+  password hashes and forces PAM to regenerate the stack on a host that already
+  carried another count; `security_account_inactive_days` (30) is written to
+  `/etc/default/useradd`, so a new account is disabled after its password
+  expired.
+- `hardening`: `sysctl-reapply-network.service` runs `sysctl --system` once the
+  network is up, because the kernel resets some network settings when an
+  interface comes up; the role also declares `/var/log` `0755 root:root` and
+  closes every log file the group or other can write or execute, closes the
+  `/etc/cron.*` directories, `/etc/crontab`, `/etc/cron.allow` and
+  `/etc/at.allow`, declares `/home` `nodev,nosuid` in `/etc/fstab` and remounts
+  it, and blocks `atm`, `can` and `usb-storage`.
+- `integrity`: AIDE is installed, its database is built after the last write of
+  the converge, and the product's own `server-aide-check.timer` checks it daily
+  while the distribution's duplicate timer is masked. `/var/lib/aide` is part
+  of the backup.
+- `audit`: `CIS-07` (`su` restricted to an empty group), `CIS-08` (no log file
+  too open), `SUDO-02` (the sudo logfile) and `INT-02` (the integrity database
+  and its timer) are reported, and `/etc/shadow-` and `/etc/gshadow-` are read
+  when they exist.
+
+### Changed
+
+- `accounts`: the initialization entries of every account that can log in, and
+  of `/etc/skel`, lose the setuid and setgid bits, the group write and execute,
+  and all access for other accounts.
+- `shell`: `TMOUT` is declared read-only in the form the CIS scan reads
+  (`typeset -xr`), and a `dash` login still applies the value.
+- `identity`: `/etc/issue` prints a fixed banner; the kernel release and the
+  console escape sequences are gone.
+- `common`: `rsync` leaves the baseline packages and is purged, because an
+  rsync daemon serves a file tree outside sshd's control.
+
+### Fixed
+
+- `security`, `crypto`: the sshd configuration and both drop-ins are `0600
+  root:root`.
+- gate: the modules import each other through `../modules/...`, so
+  `scripts run tools/scripts/binaries/gate.scs` resolves its imports; the
+  documented command failed before this change.
+
 ## [0.3.9] - 2026-12-11
 
 ### Added

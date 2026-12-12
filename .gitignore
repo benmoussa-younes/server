@@ -21,3 +21,6 @@ __pycache__/
 .opencode/
 .vscode/
 .agents/
+
+# Working notes stay out of the product tree.
+docs/
