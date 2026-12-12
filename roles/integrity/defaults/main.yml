@@ -11,6 +11,7 @@ integrity_paths:
   # hardening
   - { path: "{{ hardening_sysctl_file }}" }
   - { path: /etc/modprobe.d/60-hardening.conf }
+  - { path: "{{ hardening_sysctl_reapply_unit }}" }
   - { path: "{{ hardening_audit_rules_file }}" }
   - { path: "{{ hardening_needrestart_conf }}" }
   - { path: "{{ hardening_limits_file }}" }
@@ -44,7 +45,8 @@ integrity_paths:
   - { path: /etc/ssh/sshd_config.d/60-security.conf }
   - { path: /usr/share/pam-configs/server-faillock }
   - { path: /usr/share/pam-configs/server-faillock-preauth }
-  - { path: /usr/share/pam-configs/server-pwhistory }
+  - { path: "/usr/share/pam-configs/server-pwhistory" }
+  - { path: "{{ security_sudoers_logfile }}" }
   # crypto
   - { path: "{{ crypto_sshd_file }}" }
   - { path: "{{ crypto_openssl_conf_dir }}/{{ crypto_openssl_policy_file }}", optional: true }
@@ -76,6 +78,20 @@ integrity_paths:
   - { path: /etc/systemd/system/server-backup-check.timer }
   # accounts
   - { path: "{{ accounts_password_expiry_marker }}", optional: true }
+  # integrity
+  - { path: "{{ integrity_aide_check_script }}", optional: true }
+  - { path: /etc/systemd/system/server-aide-check.service, optional: true }
+  - { path: /etc/systemd/system/server-aide-check.timer, optional: true }
 
 integrity_manifest_file: /var/lib/server/manifest.sha256
 integrity_manifest_dir: /var/lib/server
+
+integrity_aide_packages:
+  - aide
+  - aide-common
+integrity_aide_database: /var/lib/aide/aide.db
+integrity_aide_config: /etc/aide/aide.conf
+integrity_aide_check: true
+integrity_aide_check_script: /usr/local/sbin/server-aide-check
+integrity_aide_check_on_calendar: "*-*-* 03:40:00"
+integrity_aide_distribution_timer: dailyaidecheck.timer

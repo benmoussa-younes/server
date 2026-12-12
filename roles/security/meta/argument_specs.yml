@@ -130,6 +130,19 @@ argument_specs:
         type: int
         required: false
         description: The minimum password length the quality policy enforces.
+      security_password_history:
+        type: int
+        required: false
+        description: >-
+          The number of previous password hashes `pam_pwhistory.so` keeps and
+          refuses to reuse.
+      security_account_inactive_days:
+        type: int
+        required: false
+        description: >-
+          Days after a password expires before the account is disabled. Written
+          to `/etc/default/useradd` for new accounts and to the human account's
+          shadow field.
       security_password_max_days:
         type: int
         required: false
@@ -146,6 +159,29 @@ argument_specs:
         type: bool
         required: false
         description: Refuse a password containing the username or the account's own data.
+      security_su_group:
+        type: str
+        required: false
+        description: >-
+          The group whose members alone may use `su`. The role creates it, keeps
+          it empty, and names it in `pam_wheel.so`'s `group=`. Root keeps `su`
+          through `pam_rootok`, which runs first.
+      security_su_pam_file:
+        type: str
+        required: false
+        description: The PAM service configuration that declares the restriction.
+      security_sudo_logfile:
+        type: str
+        required: false
+        description: The file sudo writes its command log to.
+      security_sudoers_dropin_dir:
+        type: str
+        required: false
+        description: The directory the logfile drop-in is written to.
+      security_sudoers_logfile:
+        type: str
+        required: false
+        description: The sudoers drop-in that declares the logfile, validated by `visudo -cf`.
       security_faillock_conf:
         type: str
         required: false

@@ -69,6 +69,24 @@ argument_specs:
         type: str
         required: false
         description: The session umask declared in login.defs.
+      audit_expected_su_group:
+        type: str
+        required: false
+        description: >-
+          The group whose members alone may use `su`, as `pam_wheel.so` names it.
+          The group must hold no member.
+      audit_expected_sudo_logfile:
+        type: str
+        required: false
+        description: The file sudo must log to in a `Defaults logfile=` line.
+      audit_aide_database:
+        type: str
+        required: false
+        description: The file integrity database the audit requires.
+      audit_aide_timer:
+        type: str
+        required: false
+        description: The unit that must be active for the daily integrity check.
       audit_expected_requiredrsasize:
         type: int
         required: false

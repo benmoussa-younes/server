@@ -20,6 +20,7 @@ backup_password_dir: /etc/server/backup
 # `backup_extra_paths`; the framework, not the perfect file list, is the point.
 backup_paths:
   - /etc
+  - /var/lib/aide
   - /var/lib/dpkg/status
   - /var/lib/dpkg/status-old
   - /var/lib/apt/extended_states

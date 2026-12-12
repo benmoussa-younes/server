@@ -166,7 +166,16 @@
     - /etc/security/pwquality.conf
     - /etc/login.defs
     - /etc/profile.d/90-server-env.sh
+    - /etc/pam.d/su
   register: audit_pam_files
+  check_mode: false
+  failed_when: false
+
+- name: The su group is read
+  ansible.builtin.command:
+    argv: [getent, group, "{{ audit_expected_su_group }}"]
+  register: audit_su_group
+  changed_when: false
   check_mode: false
   failed_when: false
 
@@ -244,6 +253,8 @@
     - { path: /etc/shadow, mode: "0640", owner: root, group: shadow }
     - { path: /etc/group, mode: "0644", owner: root, group: root }
     - { path: /etc/gshadow, mode: "0640", owner: root, group: shadow }
+    - { path: /etc/shadow-, mode: "0640", owner: root, group: shadow, optional: true }
+    - { path: /etc/gshadow-, mode: "0640", owner: root, group: shadow, optional: true }
   register: audit_account_files
 
 - name: The audit daemon state is read
@@ -279,6 +290,14 @@
   check_mode: false
   failed_when: false
 
+- name: The sudo logfile declaration is read
+  ansible.builtin.command:
+    cmd: grep -rhE '^\s*Defaults\b[^!\n]*\blogfile\s*=' /etc/sudoers /etc/sudoers.d
+  register: audit_sudo_logfile
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
 - name: The backup timer state is read
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: systemctl is-active server-backup.timer
@@ -292,13 +311,67 @@
     path: /run/reboot-required
   register: audit_reboot
 
+- name: The integrity database is read
+  ansible.builtin.stat:
+    path: "{{ audit_aide_database }}"
+  register: audit_aide_database_state
+
+- name: The integrity check timer is read
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ audit_aide_timer }}"]
+  register: audit_aide_timer_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The log files that are too open are listed
+  ansible.builtin.command:
+    argv:
+      - find
+      - -P
+      - /var/log
+      - -xdev
+      - -type
+      - f
+      - -perm
+      - /u+xs,g+xws,o+xwrt
+      - "!"
+      - -name
+      - "history.log*"
+      - "!"
+      - -name
+      - "eipp.log.xz*"
+      - "!"
+      - -name
+      - "[bw]tmp"
+      - "!"
+      - -name
+      - "[bw]tmp.*"
+      - "!"
+      - -name
+      - "[bw]tmp-*"
+      - "!"
+      - -name
+      - lastlog
+      - "!"
+      - -name
+      - "lastlog.*"
+  register: audit_open_logs
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
 - name: The account files with a wrong mode are listed
   ansible.builtin.set_fact:
     audit_bad_modes: >-
       {{ (audit_bad_modes | default([]))
-         + ([item.item.path] if (item.stat.mode != item.item.mode
-                                 or item.stat.pw_name != item.item.owner
-                                 or item.stat.gr_name != item.item.group) else []) }}
+         + ([item.item.path]
+            if ((item.stat.exists
+                 and (item.stat.mode != item.item.mode
+                      or item.stat.pw_name != item.item.owner
+                      or item.stat.gr_name != item.item.group))
+                or (not item.stat.exists and not (item.item.optional | default(false))))
+            else []) }}
   loop: "{{ audit_account_files.results }}"
   loop_control:
     label: "{{ item.item.path }}"
@@ -380,7 +453,8 @@
          | regex_findall('(?m)^UMASK\s+(\S+)') | first | default('') }}
     audit_timeout: >-
       {{ (audit_pam_files.results[4].content | default('') | b64decode)
-         | regex_findall('(?m)^TMOUT=([0-9]+)') | first | default('0') }}
+         | regex_findall('(?m)^\s*(?:(?:typeset|declare)\s+-xr\s+)?TMOUT=([0-9]+)')
+         | first | default('0') }}
     audit_legacy_installed: >-
       {{ ansible_facts.packages.keys() | list | intersect(audit_legacy_packages) }}
     audit_suid_unowned: >-
@@ -389,6 +463,16 @@
     audit_forbidden_observed: >-
       {{ (audit_groups.stdout | default('')) if audit_human_user | length > 0
          else 'no human account declared' }}
+    audit_su_line: >-
+      {{ (audit_pam_files.results[5].content | default('') | b64decode)
+         | regex_findall('(?m)^\s*auth\s+required\s+pam_wheel\.so.*\sgroup=(\S+)(?:\s+.*)?$')
+         | first | default('') }}
+    audit_su_use_uid: >-
+      {{ (audit_pam_files.results[5].content | default('') | b64decode)
+         | regex_findall('(?m)^\s*auth\s+required\s+pam_wheel\.so.*\suse_uid(?:\s+.*)?$')
+         | length > 0 }}
+    audit_su_members: >-
+      {{ (audit_su_group.stdout | default('')).split(':')[3] | default('') }}
 
 - name: The container capability is read
   when: audit_container_enabled | bool
@@ -738,6 +822,11 @@
         {'id': 'SUDO-01', 'expected': 'no undeclared NOPASSWD drop-in',
          'observed': (audit_sudoers_unnamed | join(', ')) if audit_sudoers_unnamed | length > 0 else 'none',
          'result': 'pass' if (audit_sudoers_unnamed | length) == 0 else 'fail'},
+        {'id': 'SUDO-02', 'expected': 'Defaults logfile=' ~ audit_expected_sudo_logfile,
+         'observed': ((audit_sudo_logfile.stdout_lines | default([]) | first) | default('no logfile declared')),
+         'result': 'pass' if (audit_sudo_logfile.stdout | default('')
+                              | regex_findall('logfile\s*=\s*"?([^",\s]+)"?') | first | default(''))
+                              == audit_expected_sudo_logfile else 'fail'},
         {'id': 'ACC-01', 'expected': 'no forbidden group',
          'observed': audit_forbidden_observed,
          'result': 'pass' if (audit_human_user | length == 0)
@@ -807,7 +896,25 @@
          'result': 'pass' if audit_compression == (audit_expected_compression | string) else 'fail'},
         {'id': 'CON-01', 'expected': 'no /etc/vconsole.conf (console-setup owns the console)',
          'observed': 'present' if audit_vconsole_exists | bool else 'absent',
-         'result': 'fail' if audit_vconsole_exists | bool else 'pass'}
+         'result': 'fail' if audit_vconsole_exists | bool else 'pass'},
+        {'id': 'CIS-07', 'expected': 'su restricted to the empty group ' ~ audit_expected_su_group,
+         'observed': ('pam_wheel group=' ~ (audit_su_line | default('none'))
+                      ~ (' use_uid' if audit_su_use_uid | bool else ' no use_uid')
+                      ~ '; members ' ~ (audit_su_members | trim | default('none'))),
+         'result': 'pass' if ((audit_su_line | default('')) == audit_expected_su_group
+                             and audit_su_use_uid | bool
+                             and (audit_su_members | trim | length) == 0) else 'fail'},
+        {'id': 'CIS-08', 'expected': 'no log file readable beyond its group',
+         'observed': (((audit_open_logs.stdout_lines | default([]) | length | string) ~ ' file(s): '
+                       ~ (audit_open_logs.stdout_lines | default([]) | join(', ')))
+                      if (audit_open_logs.stdout_lines | default([]) | length) > 0 else 'none'),
+         'result': 'pass' if (audit_open_logs.stdout_lines | default([]) | length) == 0 else 'fail'},
+        {'id': 'INT-02', 'expected': 'integrity database present and checked daily',
+         'observed': (('database ' ~ ('present' if audit_aide_database_state.stat.exists else 'absent'))
+                      ~ '; ' ~ (audit_aide_timer | default('timer'))
+                      ~ ' ' ~ (audit_aide_timer_state.stdout | default('inactive'))),
+         'result': 'pass' if (audit_aide_database_state.stat.exists
+                             and (audit_aide_timer_state.stdout | default('')) == 'active') else 'fail'}
       ] + (audit_container_controls | default([])) }}
 
 - name: The report directory exists

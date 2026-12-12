@@ -80,3 +80,12 @@
       ansible.builtin.import_role:
         name: integrity
       tags: [integrity]
+
+    # The file integrity database is built after the manifest, so the first
+    # daily check compares against the machine's final state, not an
+    # intermediate one.
+    - name: The integrity database is built after the last write
+      ansible.builtin.import_role:
+        name: integrity
+        tasks_from: aide.yml
+      tags: [integrity]
