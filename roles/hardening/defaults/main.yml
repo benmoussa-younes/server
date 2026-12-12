@@ -2,6 +2,7 @@
 # Kernel and system policy. Every value here is a declaration: the audit found
 # these at their Debian defaults, which is the same as nobody having decided.
 hardening_sysctl_file: /etc/sysctl.d/60-hardening.conf
+hardening_sysctl_reapply_unit: /etc/systemd/system/sysctl-reapply-network.service
 
 # Files in `sysctl.d` the site declares and the product does not ship. Anything
 # else in that directory that no package owns is retired, because `sysctl
@@ -80,6 +81,8 @@ hardening_sysrq: 176
 # Subsystems a server does not use, prevented from loading at all. `install …
 # /bin/false` is stronger than `blacklist`, which only stops udev auto-loading.
 hardening_modules_blocked:
+  - atm
+  - can
   - dccp
   - sctp
   - rds
@@ -91,6 +94,7 @@ hardening_modules_blocked:
   - hfsplus
   - jffs2
   - udf
+  - usb-storage
 
 # Modules the kernel may request by itself, through udev's modalias probe, on
 # hardware this machine still has. A refusal would only log an error for a

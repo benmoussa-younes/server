@@ -65,6 +65,43 @@
 - name: The kernel settings are applied now
   ansible.builtin.meta: flush_handlers
 
+- name: The reapply unit is in place
+  ansible.builtin.template:
+    src: sysctl-reapply-network.service.j2
+    dest: "{{ hardening_sysctl_reapply_unit }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: The reapply unit is loaded before it is enabled
+  ansible.builtin.meta: flush_handlers
+
+- name: The kernel settings are re-applied after the network comes up
+  ansible.builtin.systemd_service:
+    name: "{{ hardening_sysctl_reapply_unit | basename }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: The reapply unit is read back
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ hardening_sysctl_reapply_unit | basename }}"]
+  register: hardening_sysctl_reapply_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The kernel settings are re-applied after the network
+  ansible.builtin.assert:
+    that:
+      - hardening_sysctl_reapply_state.stdout | trim == "enabled"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ hardening_sysctl_reapply_unit | basename }}
+      is {{ hardening_sysctl_reapply_state.stdout | default('absent') }}, so the
+      kernel can reset a hardened network setting when an interface comes up.
+  when: not ansible_check_mode
+
 # The declaration is not the policy: the RUNNING kernel is. Debian reads
 # `/etc/sysctl.conf` last, and a package drop-in can win a key this file
 # declares. Every declared pair is therefore read back from `/proc/sys` through
@@ -792,3 +829,229 @@
       {{ inventory_hostname }}: the effective coredump configuration does not
       say `Storage=none`; the drop-in is not read or another file wins.
   when: not ansible_check_mode
+
+- name: The log directory is declared
+  ansible.builtin.file:
+    path: /var/log
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The log files that are too open are listed
+  ansible.builtin.command:
+    argv:
+      - find
+      - -P
+      - /var/log
+      - -xdev
+      - -type
+      - f
+      - -perm
+      - /u+xs,g+xws,o+xwrt
+      - "!"
+      - -name
+      - "history.log*"
+      - "!"
+      - -name
+      - "eipp.log.xz*"
+      - "!"
+      - -name
+      - "[bw]tmp"
+      - "!"
+      - -name
+      - "[bw]tmp.*"
+      - "!"
+      - -name
+      - "[bw]tmp-*"
+      - "!"
+      - -name
+      - lastlog
+      - "!"
+      - -name
+      - "lastlog.*"
+  register: hardening_log_open
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The log files are closed
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: file
+    mode: u-xs,g-xws,o-xwrt
+  loop: "{{ hardening_log_open.stdout_lines | default([]) }}"
+  loop_control:
+    label: "{{ item | basename }}"
+
+- name: The log files that are still too open are listed
+  ansible.builtin.command:
+    argv:
+      - find
+      - -P
+      - /var/log
+      - -xdev
+      - -type
+      - f
+      - -perm
+      - /u+xs,g+xws,o+xwrt
+      - "!"
+      - -name
+      - "history.log*"
+      - "!"
+      - -name
+      - "eipp.log.xz*"
+      - "!"
+      - -name
+      - "[bw]tmp"
+      - "!"
+      - -name
+      - "[bw]tmp.*"
+      - "!"
+      - -name
+      - "[bw]tmp-*"
+      - "!"
+      - -name
+      - lastlog
+      - "!"
+      - -name
+      - "lastlog.*"
+  register: hardening_log_closed
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The log files are not readable beyond root and their group
+  ansible.builtin.assert:
+    that:
+      - hardening_log_closed.stdout_lines | default([]) | length == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: these files under /var/log are still too open:
+      {{ hardening_log_closed.stdout_lines | join(', ') }}.
+  when: not ansible_check_mode
+
+- name: The cron paths are inspected
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop:
+    - { path: /etc/cron.d, kind: directory, mode: "0700" }
+    - { path: /etc/cron.daily, kind: directory, mode: "0700" }
+    - { path: /etc/cron.hourly, kind: directory, mode: "0700" }
+    - { path: /etc/cron.monthly, kind: directory, mode: "0700" }
+    - { path: /etc/cron.weekly, kind: directory, mode: "0700" }
+    - { path: /etc/cron.yearly, kind: directory, mode: "0700" }
+    - { path: /etc/crontab, kind: file, mode: "0600" }
+  register: hardening_cron_paths
+
+- name: The cron paths are closed
+  ansible.builtin.file:
+    path: "{{ item.item.path }}"
+    state: "{{ item.item.kind }}"
+    owner: root
+    group: root
+    mode: "{{ item.item.mode }}"
+  loop: "{{ hardening_cron_paths.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when: item.stat.exists
+
+- name: The cron and at allow files name root only
+  ansible.builtin.copy:
+    content: "root\n"
+    dest: "{{ item }}"
+    owner: root
+    group: root
+    mode: "0640"
+  loop:
+    - /etc/cron.allow
+    - /etc/at.allow
+
+- name: The cron and at paths are read back
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop: "{{ hardening_cron_paths.results | map(attribute='item') | list
+            + [{'path': '/etc/cron.allow', 'kind': 'file', 'mode': '0640'},
+               {'path': '/etc/at.allow', 'kind': 'file', 'mode': '0640'}] }}"
+  register: hardening_cron_read
+
+- name: The cron and at paths are closed to every other account
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.mode == item.item.mode
+      - item.stat.pw_name == "root"
+      - item.stat.gr_name == "root"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item.path }} is
+      {{ item.stat.mode | default('absent') }}
+      {{ item.stat.pw_name | default('?') }}:{{ item.stat.gr_name | default('?') }},
+      not {{ item.item.mode }} root:root.
+  loop: "{{ hardening_cron_read.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when: not ansible_check_mode
+
+- name: The /home entry in fstab is read
+  ansible.builtin.command:
+    argv: [grep, -E, '^[^#]*[[:space:]]/home[[:space:]]', /etc/fstab]
+  register: hardening_home_entry
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: /home is declared nodev and nosuid
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^[\s]*(?!#)[\S]+[\s]+/home[\s]+'
+    line: >-
+      {{ hardening_home_entry.stdout_lines[0]
+         | regex_replace('^(\S+\s+/home\s+\S+\s+)\S+(.*)$',
+                         '\g<1>' ~ hardening_home_options ~ '\g<2>') }}
+  vars:
+    hardening_home_current: >-
+      {{ hardening_home_entry.stdout_lines[0]
+         | regex_findall('^\S+\s+/home\s+\S+\s+(\S+)') | first | default('defaults') }}
+    hardening_home_options: >-
+      {{ (hardening_home_current.split(',') + ['nodev', 'nosuid'])
+         | unique | join(',') }}
+  when: hardening_home_entry.stdout_lines | length > 0
+  notify: Reload systemd
+
+- name: The /home mount options are read
+  ansible.builtin.command:
+    argv: [findmnt, -no, OPTIONS, /home]
+  register: hardening_home_mount
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: /home is mounted nodev and nosuid
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    argv: ["mount", "-o", "remount,nodev,nosuid", "/home"]
+  when:
+    - hardening_home_mount.rc == 0
+    - >-
+      'nodev' not in (hardening_home_mount.stdout | default(''))
+      or 'nosuid' not in (hardening_home_mount.stdout | default(''))
+  changed_when: true
+
+- name: The /home mount is read back
+  ansible.builtin.command:
+    argv: [findmnt, -no, OPTIONS, /home]
+  register: hardening_home_effective
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The /home mount is really nodev and nosuid
+  ansible.builtin.assert:
+    that:
+      - "'nodev' in hardening_home_effective.stdout"
+      - "'nosuid' in hardening_home_effective.stdout"
+    fail_msg: >-
+      {{ inventory_hostname }}: /home is mounted
+      {{ hardening_home_effective.stdout | default('not at all') }}, without
+      both nodev and nosuid.
+  when:
+    - not ansible_check_mode
+    - hardening_home_effective.rc == 0
