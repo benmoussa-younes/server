@@ -8,14 +8,11 @@ public function mandatory() -> list<string> {
     return [
         "tree",
         "secrets",
-        "syntax",
-        "ansible-lint",
-        "yamllint",
         "roles",
         "identity",
         "audit",
         "archive",
-        "reuse",
+        "licence",
         "shellcheck",
         "self"
     ]

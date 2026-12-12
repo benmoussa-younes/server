@@ -18,18 +18,26 @@ scripts check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
 ```
 
-The gate is the repository's single entry point: the tree, the version, the
-licences, the collection archive and the secret shapes, then the linters and the
-playbooks' syntax. It does not change tracked files.
+The gate is the repository's single entry point for what a `scripts` program
+can decide on its own: the tree, the version, the licences, the ship set and
+the secret shapes, plus the role contracts, `identity`, `audit` and
+`shellcheck`. The linters and the playbooks' syntax run in CI
+(`.github/workflows/ci.yml`), because the runtime starts a `.scs` program or a
+binary and refuses a shebang program such as `ansible-playbook`, `ansible-lint`,
+`yamllint` or `reuse`. The gate does not change tracked files.
 
 ## Gates
 
 The gate is `tools/scripts/binaries/gate.scs`, built from the `ansible`
 reference (`workstation` at `5c4779b`) and its `modules/gate-*.scs` layout. It
-runs the ansible set — tree, secrets, syntax, `ansible-lint`, `yamllint`, role
-contracts, galaxy archive, `reuse`, shellcheck when the tree ships shell — plus
-`identity` and `audit`; `self` proves the contract. `all` is the default, one
-name runs one check, and `--list` and `--help` exit 0.
+runs tree, secrets, role contracts, `identity`, `audit`, the ship set, the
+licence texts and `shellcheck` when the tree ships shell; `self` proves the
+contract. `all` is the default, one name runs one check, and `--list` and
+`--help` exit 0.
+
+CI is the second half of the gate: `ansible-lint`, `ansible-playbook
+--syntax-check`, `yamllint`, `reuse lint` and `ansible-test sanity` run there,
+on a runner where those tools can be started.
 
 The step log is `$TMPDIR/opencode/server/logs/gate.log` (`--log <path>`
 overrides it). Stdout is one `VERDICT` line with the pass and fail counts and
