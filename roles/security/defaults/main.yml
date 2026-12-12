@@ -109,6 +109,8 @@ security_sshd_allow_groups:
 # The password policy. It bites only when a password is set: the product's
 # accounts are key-only, so this governs the day a human deliberately makes one.
 # The audit found PASS_MAX_DAYS 99999 and no pwquality at all.
+security_password_history: 24
+security_account_inactive_days: 30
 security_password_min_length: 14
 security_password_max_days: 365
 security_password_min_days: 1
@@ -135,3 +137,10 @@ security_sshd_service_dropin: "{{ security_sshd_service_dropin_dir }}/10-server.
 # must be a DECISION, not an omission.
 security_ssh_sources_required: true
 security_ssh_sources_anywhere: false
+
+security_su_group: sugroup
+security_su_pam_file: /etc/pam.d/su
+
+security_sudo_logfile: /var/log/sudo.log
+security_sudoers_dropin_dir: /etc/sudoers.d
+security_sudoers_logfile: "{{ security_sudoers_dropin_dir }}/10-server-logfile"
