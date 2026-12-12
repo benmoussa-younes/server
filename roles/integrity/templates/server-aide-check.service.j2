@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[Unit]
+Description=Check the file integrity database
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart={{ integrity_aide_check_script }}
+Nice=10
+IOSchedulingClass=idle

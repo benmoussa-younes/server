@@ -1,0 +1,102 @@
+---
+- name: The file integrity tool is installed
+  ansible.builtin.apt:
+    name: "{{ integrity_aide_packages }}"
+    state: present
+    install_recommends: false
+    cache_valid_time: 3600
+
+- name: The integrity database directory exists
+  ansible.builtin.file:
+    path: "{{ integrity_aide_database | dirname }}"
+    state: directory
+    owner: _aide
+    group: root
+    mode: "0700"
+
+- name: The integrity check is in place
+  ansible.builtin.template:
+    src: server-aide-check.sh.j2
+    dest: "{{ integrity_aide_check_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when: integrity_aide_check
+
+- name: The integrity check units are in place
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - server-aide-check.service
+    - server-aide-check.timer
+  when: integrity_aide_check
+  notify: Reload systemd
+
+- name: The distribution's own daily check does not duplicate this one
+  ansible.builtin.systemd_service:
+    name: "{{ integrity_aide_distribution_timer }}"
+    enabled: false
+    state: stopped
+    masked: true
+  when:
+    - integrity_aide_check
+    - not ansible_check_mode
+
+- name: The integrity units are loaded before they are started
+  ansible.builtin.meta: flush_handlers
+
+- name: The integrity check runs daily
+  ansible.builtin.systemd_service:
+    name: server-aide-check.timer
+    enabled: true
+    state: started
+  when:
+    - integrity_aide_check
+    - not ansible_check_mode
+
+- name: The integrity database is built once
+  ansible.builtin.command:
+    argv: [/usr/sbin/aideinit, -y, -f]
+    creates: "{{ integrity_aide_database }}"
+  register: integrity_aideinit
+  changed_when: true
+  when: not ansible_check_mode
+
+- name: The integrity database exists
+  ansible.builtin.stat:
+    path: "{{ integrity_aide_database }}"
+  register: integrity_aide_state
+
+- name: The integrity database is recorded
+  ansible.builtin.assert:
+    that:
+      - integrity_aide_state.stat.exists
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ integrity_aide_database }} is missing, so no
+      daily check can tell a changed file from a declared one.
+  when: not ansible_check_mode
+
+- name: The integrity check is read back
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, server-aide-check.timer]
+  register: integrity_aide_timer_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: integrity_aide_check
+
+- name: The integrity check is armed
+  ansible.builtin.assert:
+    that:
+      - integrity_aide_timer_state.stdout | trim == "enabled"
+    fail_msg: >-
+      {{ inventory_hostname }}: server-aide-check.timer is
+      {{ integrity_aide_timer_state.stdout | default('absent') }}, so no check
+      will ever run.
+  when:
+    - integrity_aide_check
+    - not ansible_check_mode
