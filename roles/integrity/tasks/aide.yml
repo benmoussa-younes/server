@@ -58,23 +58,28 @@
     - integrity_aide_check
     - not ansible_check_mode
 
-- name: The integrity database is built once
-  ansible.builtin.command:
-    argv: [/usr/sbin/aideinit, -y, -f]
-    creates: "{{ integrity_aide_database }}"
-  register: integrity_aideinit
-  changed_when: true
-  when: not ansible_check_mode
-
-- name: The integrity database exists
+- name: The integrity database is read
   ansible.builtin.stat:
     path: "{{ integrity_aide_database }}"
   register: integrity_aide_state
 
+- name: The integrity database is built once
+  ansible.builtin.command:
+    argv: [/usr/sbin/aideinit, -y, -f]
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - not integrity_aide_state.stat.exists
+
+- name: The integrity database exists
+  ansible.builtin.stat:
+    path: "{{ integrity_aide_database }}"
+  register: integrity_aide_state_after
+
 - name: The integrity database is recorded
   ansible.builtin.assert:
     that:
-      - integrity_aide_state.stat.exists
+      - integrity_aide_state_after.stat.exists
     fail_msg: >-
       {{ inventory_hostname }}: {{ integrity_aide_database }} is missing, so no
       daily check can tell a changed file from a declared one.
