@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `integrity`: AIDE is installed, its database is built after the last write of
   the converge, and the product's own `server-aide-check.timer` checks it daily
   while the distribution's duplicate timer is masked. `/var/lib/aide` is part
-  of the backup.
+  of the backup, and a second converge reports no change.
 - `audit`: `CIS-07` (`su` restricted to an empty group), `CIS-08` (no log file
   too open), `SUDO-02` (the sudo logfile) and `INT-02` (the integrity database
   and its timer) are reported, and `/etc/shadow-` and `/etc/gshadow-` are read
@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The product version is `0.4.0`; a MINOR: two new units with their variables,
+  and `rsync` leaves the baseline.
 - `accounts`: the initialization entries of every account that can log in, and
   of `/etc/skel`, lose the setuid and setgid bits, the group write and execute,
   and all access for other accounts.
@@ -53,9 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `security`, `crypto`: the sshd configuration and both drop-ins are `0600
   root:root`.
-- gate: the modules import each other through `../modules/...`, so
-  `scripts run tools/scripts/binaries/gate.scs` resolves its imports; the
-  documented command failed before this change.
+- gate: `scripts run tools/scripts/binaries/gate.scs` works again; its modules
+  now import each other through `../modules/...`, so the documented command
+  resolves its imports instead of stopping at the first one.
 
 ## [0.3.9] - 2026-12-11
 
