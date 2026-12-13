@@ -57,17 +57,22 @@ jobs:
           pipx install "reuse==5.0.2"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Verify the tag is signed
+      - name: Verify the tag is signed by the release key
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          RELEASE_KEY: 5E8FE6CD18C9BAA30D41DA83E732797757001785
         run: |
-          ref="$(gh api "repos/$GH_REPO/git/ref/tags/$TAG")"
-          type="$(printf '%s' "$ref" | jq -r '.object.type')"
-          object="$(printf '%s' "$ref" | jq -r '.object.sha')"
-          test "$type" = "tag"
-          verified="$(gh api "repos/$GH_REPO/git/tags/$object" --jq '.verification.verified')"
-          test "$verified" = "true"
+          gpg --batch --import .github/release-key.asc
+          git fetch --force --tags origin
+          test "$(git cat-file -t "refs/tags/$TAG")" = "tag"
+          git verify-tag --raw "$TAG" > /tmp/verify-tag.txt 2>&1 || {
+            cat /tmp/verify-tag.txt
+            exit 1
+          }
+          grep -F "[GNUPG:] VALIDSIG $RELEASE_KEY" /tmp/verify-tag.txt > /dev/null || {
+            echo "the tag is not signed by the release key $RELEASE_KEY"
+            cat /tmp/verify-tag.txt
+            exit 1
+          }
 
       - name: Prepare the collection path for ansible-test
         run: |
