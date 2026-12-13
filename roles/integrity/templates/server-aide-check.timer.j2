@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[Unit]
+Description=Check the file integrity database daily
+
+[Timer]
+OnCalendar={{ integrity_aide_check_on_calendar }}
+RandomizedDelaySec=30min
+Persistent=true
+Unit=server-aide-check.service
+
+[Install]
+WantedBy=timers.target

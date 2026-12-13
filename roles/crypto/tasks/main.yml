@@ -28,7 +28,7 @@
     dest: "{{ crypto_sshd_file }}"
     owner: root
     group: root
-    mode: "0644"
+    mode: "0600"
   register: crypto_sshd_declaration
   notify: Restart sshd
 
@@ -36,6 +36,21 @@
   ansible.builtin.command:
     cmd: /usr/sbin/sshd -t
   changed_when: false
+
+- name: The SSH algorithm drop-in is root-only
+  ansible.builtin.stat:
+    path: "{{ crypto_sshd_file }}"
+  register: crypto_sshd_mode
+
+- name: The SSH algorithm drop-in is closed
+  ansible.builtin.assert:
+    that:
+      - crypto_sshd_mode.stat.mode == "0600"
+      - crypto_sshd_mode.stat.pw_name == "root"
+      - crypto_sshd_mode.stat.gr_name == "root"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ crypto_sshd_file }} is not 0600 root:root.
+  when: not ansible_check_mode
 
 - name: The negotiation is read back from sshd
   # `sshd -T` prints what the daemon WOULD use, not what this file says: it is

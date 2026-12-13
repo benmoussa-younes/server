@@ -331,7 +331,7 @@
     dest: /etc/ssh/sshd_config.d/60-security.conf
     owner: root
     group: root
-    mode: "0644"
+    mode: "0600"
     validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
@@ -383,10 +383,41 @@
   changed_when: true
   notify: Restart sshd
 
+- name: The sshd configuration file is closed
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0600"
+
 - name: The sshd configuration is valid
   ansible.builtin.command:
     cmd: /usr/sbin/sshd -t
   changed_when: false
+
+- name: The sshd configuration files are read back
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/ssh/sshd_config
+    - /etc/ssh/sshd_config.d/60-security.conf
+  register: security_sshd_modes
+
+- name: The sshd configuration files are root-only
+  ansible.builtin.assert:
+    that:
+      - item.stat.mode == "0600"
+      - item.stat.pw_name == "root"
+      - item.stat.gr_name == "root"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item }} is
+      {{ item.stat.mode | default('absent') }}
+      {{ item.stat.pw_name | default('?') }}:{{ item.stat.gr_name | default('?') }},
+      not 0600 root:root.
+  loop: "{{ security_sshd_modes.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode
 
 - name: The effective sshd configuration is read
   ansible.builtin.command:
@@ -438,6 +469,83 @@
 - name: The sshd hardening is applied now
   ansible.builtin.meta: flush_handlers
 
+- name: The su group exists
+  ansible.builtin.group:
+    name: "{{ security_su_group }}"
+    system: true
+    state: present
+
+- name: The su group members are read
+  ansible.builtin.command:
+    argv: [getent, group, "{{ security_su_group }}"]
+  register: security_su_read
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The su group is empty
+  ansible.builtin.command:
+    argv: [gpasswd, -M, "", "{{ security_su_group }}"]
+  when: (security_su_read.stdout.split(':')[3] | default('')) | length > 0
+  changed_when: true
+
+- name: The su service accepts the declared group only
+  ansible.builtin.lineinfile:
+    path: "{{ security_su_pam_file }}"
+    regexp: '^\s*auth\s+required\s+pam_wheel\.so'
+    line: "auth       required   pam_wheel.so use_uid group={{ security_su_group }}"
+    insertafter: '^auth\s+sufficient\s+pam_rootok\.so'
+    state: present
+
+- name: The su restriction is read back
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -E
+      - '^\s*auth\s+required\s+pam_wheel\.so\s+use_uid\s+group={{ security_su_group }}\s*$'
+      - "{{ security_su_pam_file }}"
+  register: security_su_line
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The su service refuses every account outside the declared group
+  ansible.builtin.assert:
+    that:
+      - security_su_line.rc == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ security_su_pam_file }} does not carry
+      `auth required pam_wheel.so use_uid group={{ security_su_group }}`, so
+      any account may use `su`.
+  when: not ansible_check_mode
+
+- name: The sudo logfile is declared
+  ansible.builtin.template:
+    src: sudoers-logfile.j2
+    dest: "{{ security_sudoers_logfile }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: The sudo logfile is read back
+  ansible.builtin.command:
+    argv: [visudo, -c]
+  register: security_sudoers_effective
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The sudoers files are valid
+  ansible.builtin.assert:
+    that:
+      - security_sudoers_effective.rc == 0
+      - security_sudoers_logfile in (security_sudoers_effective.stdout | default(''))
+    fail_msg: >-
+      {{ inventory_hostname }}: `visudo -c` does not read
+      {{ security_sudoers_logfile }} (rc {{ security_sudoers_effective.rc }}).
+  when: not ansible_check_mode
+
 - name: The password quality policy is installed
   ansible.builtin.apt:
     name: libpam-pwquality
@@ -483,7 +591,8 @@
 # "unknown configuration item" for each on every login (measured 2026-10-26:
 # 36 error lines per boot, and `pwck -r` failed on them); a file that looks
 # managed while the reader rejects it is the defect this product keeps finding.
-# Inactivity is a shadow field, set by `chage -I` below. There is no
+# Inactivity is a shadow field, set by `chage -I`, and a `useradd` default,
+# written to `/etc/default/useradd`. There is no
 # SHA_CRYPT_ROUNDS key: Debian hashes with YESCRYPT, and the work factor is
 # libxcrypt's, not this role's. Both are removed when present, so a migrated
 # host stops carrying a line nobody reads.
@@ -496,13 +605,37 @@
     - INACTIVE
     - SHA_CRYPT_ROUNDS
 
-- name: The human account is locked after 30 idle days
+- name: The human account is locked after the declared idle days
   ansible.builtin.command:
-    cmd: chage -I 30 {{ accounts_human.name }}
+    cmd: chage -I {{ security_account_inactive_days }} {{ accounts_human.name }}
   changed_when: false
   when:
     - accounts_human.name is defined
     - not ansible_check_mode
+
+- name: New accounts are disabled after the declared idle days
+  ansible.builtin.lineinfile:
+    path: /etc/default/useradd
+    regexp: '^\s*#?\s*INACTIVE\s*='
+    line: "INACTIVE={{ security_account_inactive_days }}"
+    state: present
+
+- name: The default inactivity is read back
+  ansible.builtin.command:
+    argv: [useradd, -D]
+  register: security_useradd_defaults
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: A new account expires after the declared idle days
+  ansible.builtin.assert:
+    that:
+      - ("INACTIVE=" ~ security_account_inactive_days) in security_useradd_defaults.stdout
+    fail_msg: >-
+      {{ inventory_hostname }}: `useradd -D` does not report
+      INACTIVE={{ security_account_inactive_days }}.
+  when: not ansible_check_mode
 
 # The account files are owned by the distribution's packages; the role does not
 # rewrite them, it reads their mode and refuses a machine where they drifted.
@@ -581,6 +714,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: security_pwhistory_profile
 
 - name: The password history stack is known
   ansible.builtin.command:
@@ -591,9 +725,35 @@
 
 - name: PAM keeps the password history
   ansible.builtin.command:
-    cmd: pam-auth-update --enable server-pwhistory
-  when: security_pam_pwhistory.rc != 0
+    cmd: pam-auth-update --force --enable server-pwhistory
+  when:
+    - not ansible_check_mode
+    - >-
+      security_pam_pwhistory.rc != 0
+      or (security_pwhistory_profile.changed | default(false))
   changed_when: true
+
+- name: The password history in force is read back
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -E
+      - '^\s*password\s+requisite\s+pam_pwhistory\.so.*\sremember={{ security_password_history }}(\s|$)'
+      - /etc/pam.d/common-password
+  register: security_pwhistory_live
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: PAM applies the declared password history
+  ansible.builtin.assert:
+    that:
+      - security_pwhistory_live.rc == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: /etc/pam.d/common-password does not remember
+      {{ security_password_history }} passwords; it still carries
+      {{ security_pwhistory_live.stdout | default('no pam_pwhistory line') }}.
+  when: not ansible_check_mode
 
 # `pam_unix.so nullok` accepts an account whose shadow field is empty -- a
 # console `su` to such an account needs no password. Debian ships it, and the

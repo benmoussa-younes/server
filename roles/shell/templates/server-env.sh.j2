@@ -9,8 +9,12 @@
 umask {{ shell_umask }}
 
 # An idle session does not stay open forever.
-TMOUT={{ shell_timeout }}
-export TMOUT
+if [ -n "${BASH_VERSION:-}" ]; then
+	typeset -xr TMOUT={{ shell_timeout }}
+else
+	TMOUT={{ shell_timeout }}
+	export TMOUT
+fi
 
 # History: enough to follow an incident, one entry per command, appended across
 # sessions, and timestamped.

@@ -121,3 +121,63 @@
       (rc {{ accounts_password_age.rc | default('?') }}). The value must be
       `never` or a number of days.
   when: not (accounts_password_age.skipped | default(false))
+
+- name: The homes of the accounts that can log in are listed
+  ansible.builtin.command:
+    argv:
+      - awk
+      - "-F:"
+      - '$3 >= 1000 && $7 !~ /(nologin|false)$/ {print $6}'
+      - /etc/passwd
+  register: accounts_login_homes
+  changed_when: false
+  check_mode: false
+
+- name: The initialization files of every login account are found
+  ansible.builtin.find:
+    paths: "{{ accounts_login_homes.stdout_lines + ['/etc/skel'] }}"
+    patterns: ".*"
+    hidden: true
+    file_type: any
+  register: accounts_init_files
+  failed_when: false
+
+- name: The initialization files are closed to the group and to others
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: "{{ 'directory' if (item.isdir | default(false)) else 'file' }}"
+    mode: "{{ 'u-s,g-wx,o=' if (item.isdir | default(false)) else 'u-s,g-wxs,o=' }}"
+  loop: "{{ accounts_init_files.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: not (item.islnk | default(false))
+
+- name: The initialization files that are still too open are listed
+  ansible.builtin.command:
+    argv:
+      - find
+      - "{{ item }}"
+      - -maxdepth
+      - "1"
+      - -name
+      - ".*"
+      - -perm
+      - /7037
+  loop: "{{ accounts_login_homes.stdout_lines + ['/etc/skel'] }}"
+  register: accounts_init_open
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The initialization files are closed
+  ansible.builtin.assert:
+    that:
+      - item.stdout_lines | default([]) | length == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: these initialization entries still grant the
+      group or other accounts an access they must not have:
+      {{ item.stdout_lines | join(', ') }}.
+  loop: "{{ accounts_init_open.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode

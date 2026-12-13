@@ -14,6 +14,13 @@ argument_specs:
         type: str
         required: false
         description: The sysctl drop-in this role owns.
+      hardening_sysctl_reapply_unit:
+        type: str
+        required: false
+        description: >-
+          The oneshot unit that runs `sysctl --system` after the network comes
+          up, because the kernel resets some network settings when an interface
+          is brought up. The unit is enabled and started.
       hardening_kexec_load_disabled:
         type: bool
         required: false
