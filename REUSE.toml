@@ -19,7 +19,7 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # The default product visuals outside the Plymouth theme are proprietary.
 [[annotations]]
-path = ["assets/branding/*.png", "assets/branding/*.svg", "roles/branding/files/server-grub.png", "roles/branding/files/server-grub.svg"]
+path = ["assets/branding/*.png", "assets/branding/*.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "LicenseRef-Proprietary"

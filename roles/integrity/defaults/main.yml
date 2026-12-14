@@ -31,7 +31,7 @@ integrity_paths:
   - { path: /usr/share/plymouth/themes/server/password_dot.png }
   - { path: /usr/share/plymouth/themes/server/password_field.png }
   # branding
-  - { path: /boot/grub/server-grub.png }
+  - { path: /boot/grub/server-grub.png, optional: true }
   # performance
   - { path: "{{ performance_sysctl_file }}" }
   - { path: "{{ performance_network_sysctl_file }}" }

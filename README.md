@@ -48,8 +48,8 @@ and the limits — is in [`PRESENTATION.md`](PRESENTATION.md).
 - **Integrity, checked daily**: a SHA-256 baseline of the files the product
   writes outside a package, read by the audit, and a daily AIDE check over the
   same paths.
-- **A branded boot**: the console splash and the image behind the GRUB menu,
-  both carrying the product's mark and name.
+- **A branded boot**: the console splash carries the product's mark and name;
+  a site may add its own image behind the GRUB menu.
 - **A read-only audit playbook** that measures the declared state and writes one
   JSON report, separate from the converge.
 - **Provable by construction**: every role reads its own change back, and a
@@ -85,10 +85,10 @@ sha256sum -c SHA256SUMS
 
 The collection carries the roles, the playbooks, `meta/` and the licence texts.
 It does not carry an inventory: the site owns its inventory and its vault. The
-visuals the product applies (the Plymouth theme, the boot-menu image) ship inside
-their roles; the optional Verdant Signal set of `assets/` (wallpaper, mark, SVG
-sources) stays in the source archive. The source archive carries
-`inventories/example/`, which documents the site-facing variables with
+Plymouth theme ships inside its role; the default visual set (wallpaper, mark,
+GRUB image and SVG sources) stays in the source archive under
+`assets/branding/` and is not shipped in the collection. The source archive
+carries `inventories/example/`, which documents the site-facing variables with
 TEST-NET-1 values only.
 
 ## Usage
@@ -161,7 +161,7 @@ ansible-playbook -i inventories/acme/hosts.yml benmoussa.server.audit \
 | `shell` | The login shell: umask, history, locale, editor, pager and the login dashboard. |
 | `hardening` | sysctls (including `kernel.unprivileged_userns_clone`, declared by `hardening_unprivileged_userns_clone`: 0 by default, 1 on a host that runs rootless containers; and `kernel.perf_event_paranoid`, declared by `hardening_perf_event_paranoid`: 3 by default, 1 on a host that samples with `perf`), module lists, auditd rules loaded immutable (`-e 2`), resource limits, the kernel command line, an optional GRUB password (`hardening_grub_password`) and the boot title. |
 | `plymouth` | The boot splash: the shared Workstation/Server theme, this product's mark and name, compiled into the initramfs. |
-| `branding` | The boot menu's image and the `GRUB_BACKGROUND` key that points at it. |
+| `branding` | Optional site-supplied boot menu image and the `GRUB_BACKGROUND` key that points at it. |
 | `performance` | The declared VM, I/O and TCP tuning, THP and the CPU governor. |
 | `network` | The wired link, owned by `systemd-networkd`. A wireless interface is refused. |
 | `resolver` | The stub resolver, fed by the link or by a declared resolver. |
@@ -181,16 +181,16 @@ README of its own: its contract is its variables and its
 The displayed name is `Server Edition`; a site overrides `identity_name` (and
 the URL variables the `identity` role reads). The boot is branded too: `plymouth`
 installs the splash the two editions share — the Workstation Edition theme with
-this product's square-rounded mark and `Server Edition` under it — and
-`branding` puts the product's image behind the GRUB menu. Both files ship inside
-their roles.
+this product's square-rounded mark and `Server Edition` under it — from its
+role, under `GPL-2.0-or-later`.
 
 The source archive keeps the default visual set under `LicenseRef-Proprietary`
-(`assets/branding/`): a wallpaper, the mark and the SVG sources. No role installs
-those: a site that wants them copies them, or declares its own files from its own
-path and keeps its own licence for them. The GRUB menu image
-(`roles/branding/files/`) is `LicenseRef-Proprietary` too; the Plymouth theme,
-images included, is `GPL-2.0-or-later`.
+(`assets/branding/`): a wallpaper, the mark, the GRUB image and the SVG sources.
+The collection carries none of them, because `galaxy.yml` excludes `assets/`.
+The `branding` role configures a boot-menu image only when a site sets
+`branding_grub_image_source` to its own file; the source archive's GRUB image is
+`assets/branding/server-grub.png`. The names and visual marks are project brand
+identifiers: see [`TRADEMARK.md`](TRADEMARK.md).
 
 ## Verify a run
 
@@ -253,8 +253,10 @@ theme is `GPL-2.0-or-later`. `LICENSE` is the AGPL text, `LICENSES/` holds
 every licence text, `NOTICE` states the layers and `REUSE.toml` maps every path.
 `galaxy.yml` declares the SPDX layers the collection carries
 (`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`); the proprietary
-visuals are declared in `NOTICE`, `REUSE.toml` and
-`LICENSES/LicenseRef-Proprietary.txt`. `reuse lint` proves the map.
+visuals live only in the source archive's `assets/branding/` and are declared in
+`NOTICE`, `REUSE.toml` and `LICENSES/LicenseRef-Proprietary.txt`. The project
+names and visual marks are protected by [`TRADEMARK.md`](TRADEMARK.md);
+`reuse lint` proves the licence map.
 
 ## Contributing and security
 

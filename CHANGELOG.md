@@ -13,9 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compliance badges and a per-host table from the 2026-12-14 reference-server
   audit, scoped to those hosts.
 - `branding`: the default visual set uses the Verdant Signal flat marks and the
-  dark wave background; the GRUB image and the Plymouth theme images carry them,
-  Plymouth keeps the default mark, the default visuals are
-  `LicenseRef-Proprietary`, and the Plymouth theme stays `GPL-2.0-or-later`.
+  dark wave background; the default visuals (wallpaper, mark and GRUB image) are
+  `LicenseRef-Proprietary` and stay in the source archive's `assets/branding/`,
+  the collection ships no proprietary file, the `branding` role is optional and
+  applies only a site-supplied `branding_grub_image_source`, and the Plymouth
+  theme stays `GPL-2.0-or-later`.
+- `TRADEMARK.md`: reserves the project names and visual marks so a fork can use
+  the code under its licence without reproducing the project's brand.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
