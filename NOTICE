@@ -18,15 +18,16 @@ Licensed under Creative Commons Attribution-ShareAlike 4.0 International
 
 ## The visuals
 
-The default visual set -- the wallpaper and mark in `assets/branding/`, the
-GRUB image in `roles/branding/files/` and the Plymouth theme images in
-`roles/plymouth/files/theme/` -- is Copyright 2026 Younes BENMOUSSA and licensed
-under `GPL-2.0-or-later`. See `LICENSES/GPL-2.0-or-later.txt`.
+The default visual set outside the Plymouth theme -- the wallpaper and mark in
+`assets/branding/` and the GRUB image in `roles/branding/files/` -- is
+Copyright 2026 Younes BENMOUSSA and proprietary (`LicenseRef-Proprietary`); no
+licence is granted. See `LICENSES/LicenseRef-Proprietary.txt`.
 
-The Plymouth theme script derives from Debian's `softwaves` theme; its upstream
-copyright is 2009 Canonical Ltd.; 2010-2016 Aurélien Couderc; 2014-2016 Juliette
-Taka; Alberto Milone. The wallpaper in `assets/branding/` is not installed by
-any role.
+The Plymouth theme in `roles/plymouth/files/theme/` -- script and images -- is
+distributed under `GPL-2.0-or-later`. Its script derives from Debian's
+`softwaves` theme; its upstream copyright is 2009 Canonical Ltd.; 2010-2016
+Aurélien Couderc; 2014-2016 Juliette Taka; Alberto Milone. The wallpaper in
+`assets/branding/` is not installed by any role.
 
 ## Ansible and Debian
 
