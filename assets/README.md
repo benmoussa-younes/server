@@ -1,15 +1,16 @@
 # The product's visuals
 
-Server Edition ships an emerald visual set under the same
-`AGPL-3.0-or-later` as the code: a wallpaper, a mark and a GRUB image. The SVG
-sources are next to the rendered PNGs.
+Server Edition ships its default visual set under `GPL-2.0-or-later`: a
+wallpaper, a mark, a GRUB image and the Plymouth theme images. The SVG sources
+are next to the rendered PNGs.
 
 The visuals the product applies are not here: they ship inside their roles
 (`roles/plymouth/files/theme/`, `roles/branding/files/server-grub.png` and its
 SVG source), because `galaxy.yml` keeps `assets/` out of the collection and a
-file read from there would be missing once the collection is consumed. The files below are not installed by any role: a site that wants them
-copies them, or declares its own paths; the product names the machine through
-`identity_name`, not through an image.
+file read from there would be missing once the collection is consumed. Those
+role assets are under `GPL-2.0-or-later` too. The files below are not installed
+by any role: a site that wants them copies them, or declares its own paths; the
+product names the machine through `identity_name`, not through an image.
 
 | File | Size | Use |
 |---|---|---|
