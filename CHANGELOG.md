@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ci`: `yamllint` and `reuse lint` run in CI as documented; `CONTRIBUTING.md`,
   `SECURITY.md` and the role catalog match the checks, support rule and role
   contracts.
+- `docs`: the README, `PRESENTATION.md` and `CONTRIBUTING.md` state that the
+  original repository accepts no external modifications and that forks are
+  encouraged under the licence terms.
 - `base`: the AIDE database and check script are built before the manifest, so
   the first converge records the final script (INT-01).
 - `audit`: the report path is the stable `/var/log/server/audit.json`, AUD-04

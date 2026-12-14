@@ -256,8 +256,9 @@ the map.
 
 ## Contributing and security
 
-External contributions are not accepted at this time; unsolicited pull requests
-or patches may be closed without review. No support, service level or warranty
-is provided beyond the licences. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for
-the maintainer workflow and the private vulnerability report in
-[`SECURITY.md`](SECURITY.md).
+The original repository accepts no external modifications: pull requests and
+patches are not reviewed or merged. Issues for defects and questions are
+welcome; forks are encouraged under the licence terms. No support, service
+level or warranty is provided beyond the licences. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for the maintainer workflow and the
+private vulnerability report in [`SECURITY.md`](SECURITY.md).

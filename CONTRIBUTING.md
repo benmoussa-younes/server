@@ -10,13 +10,16 @@ passes the gate.
 - Keep the invariants: base machine only, systemd end to end, fully-qualified
   modules, no site data, idempotence. `AGENTS.md` states them.
 
-## External contributions
+## External contributions and forks
 
-External contributions are **not accepted at this time**. Server Edition is
-maintained by the owner; unsolicited pull requests, patches and issues may be
-closed without review. This policy does not limit the rights the licences grant
-you: the source is free software, and you may fork it and modify it under the
-licence terms.
+The original repository is **read-only for external users**: unsolicited pull
+requests, patches and direct modifications are not accepted, reviewed or merged,
+and issues may be closed without review. Server Edition is maintained by its
+owner.
+
+A **fork is encouraged**. This policy does not limit the rights the licences
+grant you: the source is free software, and you may fork it and modify your fork
+under the licence terms.
 
 ## Support and warranty
 

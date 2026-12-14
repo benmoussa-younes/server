@@ -173,7 +173,7 @@ four layers; `reuse lint` proves the map.
 - A change lands on `main` only when `tools/scripts/binaries/gate.scs` prints
   `VERDICT: PASS`. CI runs `ansible-lint`, `ansible-playbook --syntax-check`,
   `yamllint`, `reuse lint` and `ansible-test sanity`.
-- The product is maintained by one author. External contributions are not
-  accepted at this time; forking is welcome under the licence terms.
+- The product is maintained by one author. The original repository accepts no
+  external modifications; forks are encouraged under the licence terms.
 - There is no support contract, service level or warranty, express or implied.
   A vulnerability report is private: see [`SECURITY.md`](SECURITY.md).
