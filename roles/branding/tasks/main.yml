@@ -12,7 +12,6 @@
     owner: root
     group: root
     mode: "0644"
-  when: branding_grub_image_source | length > 0
 
 # One key, ensured: `hardening` owns `GRUB_CMDLINE_LINUX_DEFAULT` in the same
 # file, and neither role may rewrite it. `lineinfile` touches only this line.
@@ -26,7 +25,6 @@
     group: root
     mode: "0644"
   notify: Update grub
-  when: branding_grub_image_source | length > 0
 
 - name: The visuals are applied to the boot menu
   ansible.builtin.meta: flush_handlers
@@ -35,9 +33,7 @@
   ansible.builtin.stat:
     path: "{{ branding_grub_image }}"
   register: branding_grub_file
-  when:
-    - not ansible_check_mode
-    - branding_grub_image_source | length > 0
+  when: not ansible_check_mode
 
 - name: The image is installed and not empty
   ansible.builtin.assert:
@@ -47,9 +43,7 @@
     fail_msg: >-
       {{ inventory_hostname }}: {{ branding_grub_image }} is missing or empty,
       so the boot menu has no image.
-  when:
-    - not ansible_check_mode
-    - branding_grub_image_source | length > 0
+  when: not ansible_check_mode
 
 # GRUB draws the image only when the generated menu names it. Reading the
 # generated file is the result; the key above is the declaration.
@@ -59,9 +53,7 @@
   register: branding_grub_generated
   changed_when: false
   failed_when: false
-  when:
-    - not ansible_check_mode
-    - branding_grub_image_source | length > 0
+  when: not ansible_check_mode
 
 - name: The boot menu uses the product's image
   ansible.builtin.assert:
@@ -71,6 +63,4 @@
       {{ inventory_hostname }}: /boot/grub/grub.cfg has no `background_image`
       line, so the boot menu shows no image. Read `{{ branding_grub_default }}`
       and run `update-grub`.
-  when:
-    - not ansible_check_mode
-    - branding_grub_image_source | length > 0
+  when: not ansible_check_mode

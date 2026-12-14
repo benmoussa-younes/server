@@ -17,12 +17,12 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
-# The default product visuals outside the Plymouth theme are proprietary.
+# The default product visuals outside the Plymouth theme are GPL-2.0-or-later.
 [[annotations]]
-path = ["assets/branding/*.png", "assets/branding/*.svg"]
+path = ["assets/branding/*.png", "assets/branding/*.svg", "roles/branding/files/*.png", "roles/branding/files/*.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
-SPDX-License-Identifier = "LicenseRef-Proprietary"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 # The Plymouth theme: the script derives from Debian's `softwaves`; the whole
 # theme directory stays GPL-2.0-or-later with its upstream authors.

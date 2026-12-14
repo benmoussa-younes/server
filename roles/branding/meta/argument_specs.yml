@@ -1,22 +1,19 @@
 ---
 argument_specs:
   main:
-    short_description: The optional Server boot menu image.
+    short_description: The Server boot menu image.
     description:
       - >-
-        Installs a site-supplied boot-menu image where GRUB reads it, ensures
-        the `GRUB_BACKGROUND` key in `/etc/default/grub` (a file `hardening`
-        also writes, and neither role rewrites), regenerates the menu and reads
-        the `background_image` line back from `/boot/grub/grub.cfg`. An empty
-        `branding_grub_image_source` skips the role.
+        Installs the product's boot-menu image where GRUB reads it, ensures the
+        `GRUB_BACKGROUND` key in `/etc/default/grub` (a file `hardening` also
+        writes, and neither role rewrites), regenerates the menu and reads the
+        `background_image` line back from `/boot/grub/grub.cfg`.
     author: Younes BENMOUSSA
     options:
       branding_grub_image_source:
         type: str
         required: false
-        description: >-
-          The site-supplied PNG path; empty by default leaves the boot menu
-          text-only.
+        description: The image in this role's own files.
       branding_grub_image_dir:
         type: str
         required: false

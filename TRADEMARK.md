@@ -11,12 +11,12 @@ without acquired distinctiveness. No trademark registration is claimed by this
 file; a registration is a separate act, by class and territory.
 
 The copyright licences of this repository (`AGPL-3.0-or-later` for code,
-`GPL-2.0-or-later` for the Plymouth theme, `CC-BY-SA-4.0` for documentation)
-grant permission over those works only. They grant no right to use the
-distinctive brand names or the project's logos to identify a fork or derived
-product, to suggest endorsement or affiliation, or to reproduce the project's
-brand. Use the descriptive product names only to describe what your fork is,
-not as your product's brand.
+`GPL-2.0-or-later` for the visuals and the Plymouth theme, `CC-BY-SA-4.0` for
+documentation) grant permission over those works only. They grant no right to
+use the distinctive brand names or the project's logos as the identity of a
+fork or derived product, to suggest endorsement or affiliation, or to reproduce
+the project's brand. Use the descriptive product names only to describe what
+your fork is, not as your product's brand.
 
 ## Forks
 
@@ -25,13 +25,16 @@ the brand identifiers:
 
 - `identity_name` and `identity_product` (the display name and os-release);
 - the Plymouth splash mark and background images;
-- the GRUB menu image, if the fork uses one;
-- the default visual set, if you redistribute it under its own licence.
+- the GRUB menu image;
+- the wallpaper and mark you redistribute, if you do not keep them under the
+  GPL with the same notices.
 
-## Default visuals
+## Visual works
 
-The default visual set in `assets/branding/` -- wallpaper, mark, GRUB image and
-SVG sources -- is proprietary (`LicenseRef-Proprietary`): no licence is granted
-to copy, modify or redistribute it. See `LICENSES/LicenseRef-Proprietary.txt`.
-It is excluded from the collection archive; a site that wants those files copies
-them from the source archive and keeps its own licence for any replacements.
+The default visual set in `assets/branding/` and `roles/branding/files/`, and
+the product's images in `roles/plymouth/files/theme/`, are
+`GPL-2.0-or-later`, Copyright 2026 Younes BENMOUSSA. The Plymouth script derives
+from Debian's `softwaves` theme under the same licence with its upstream
+authors. The GPL grants copyright permission to copy, modify and redistribute
+these works under its terms; it does not grant trademark rights in the names or
+marks.

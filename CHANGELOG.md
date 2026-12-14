@@ -13,13 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compliance badges and a per-host table from the 2026-12-14 reference-server
   audit, scoped to those hosts.
 - `branding`: the default visual set uses the Verdant Signal flat marks and the
-  dark wave background; the default visuals (wallpaper, mark and GRUB image) are
-  `LicenseRef-Proprietary` and stay in the source archive's `assets/branding/`,
-  the collection ships no proprietary file, the `branding` role is optional and
-  applies only a site-supplied `branding_grub_image_source`, and the Plymouth
-  theme stays `GPL-2.0-or-later`.
-- `TRADEMARK.md`: reserves the project names and visual marks so a fork can use
-  the code under its licence without reproducing the project's brand.
+  dark wave background; the GRUB image, the optional wallpaper and mark set and
+  the product's Plymouth theme images are `GPL-2.0-or-later`, the GRUB image
+  and the Plymouth theme ship inside their roles, and the optional wallpaper and
+  mark set stays in the source archive's `assets/branding/`.
+- `TRADEMARK.md`: describes which names and marks are brand identifiers and
+  what a fork must replace so the code can be used under its licence without
+  reproducing the project's brand.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
@@ -38,13 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `plymouth`: the documentation names the default square-rounded mark, not a
   circular badge.
 - `docs`: the README, `assets/README.md` and `SECURITY.md` match the Verdant
-  Signal visuals, the 0.5.0 support line and the visual licence split; the
-  0.3.5 entry keeps its released wording.
+  Signal visuals, the 0.5.0 support line and the `GPL-2.0-or-later` visual
+  licence; the 0.3.5 entry keeps its released wording.
 - `galaxy.yml`: the collection declares its SPDX licence layers:
-  AGPL-3.0-or-later, CC-BY-SA-4.0 and GPL-2.0-or-later; the proprietary
-  visuals are declared in `NOTICE`, `REUSE.toml` and
-  `LICENSES/LicenseRef-Proprietary.txt`, because the collection schema accepts
-  only SPDX identifiers.
+  AGPL-3.0-or-later, CC-BY-SA-4.0 and GPL-2.0-or-later, which cover every
+  shipped file.
 - `ci`: `yamllint` and `reuse lint` run in CI as documented; `CONTRIBUTING.md`,
   `SECURITY.md` and the role catalog match the checks, support rule and role
   contracts.

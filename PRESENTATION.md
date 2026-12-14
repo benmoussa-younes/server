@@ -55,7 +55,7 @@ family.
 | Security | `security`, `hardening`, `crypto` | nftables input default-deny with a failsafe, sshd, password and lockout policy, `su` restriction, sudo log file, sysctls, module lists, immutable auditd rules, resource limits, kernel command line, optional GRUB password, SSH algorithm lists and the OpenSSL policy. |
 | Resources | `performance` | Declared VM, I/O and TCP tuning, THP, CPU governor, D-Bus provider. |
 | Backup and integrity | `backup`, `integrity` | Local encrypted restic repository with timer, weekly check and restore proof; SHA-256 baseline and daily AIDE check over the paths the product writes. |
-| Boot experience | `plymouth`, `branding` | Boot splash compiled into the initramfs; optional site-supplied image behind the GRUB menu. |
+| Boot experience | `plymouth`, `branding` | Boot splash compiled into the initramfs, image behind the GRUB menu. |
 | Measurement | `audit` | Read-only; not part of `site.yml`. |
 
 `playbooks/base.yml` holds the desired state and `playbooks/audit.yml` the
@@ -156,17 +156,15 @@ Keep a console path for the first run: the link moves only in
 |---|---|---|
 | Product code | `AGPL-3.0-or-later` | roles, playbooks, repository tooling |
 | Documentation | `CC-BY-SA-4.0` | `README.md`, this file, every `.md` |
-| Default visuals | `LicenseRef-Proprietary` | `assets/branding/` (source archive only; excluded from the collection) |
+| Default visuals | `GPL-2.0-or-later` | `assets/branding/`, `roles/branding/files/` |
 | Plymouth theme | `GPL-2.0-or-later` | `roles/plymouth/files/theme/` |
 
 `LICENSE` is the AGPL text, `LICENSES/` holds every licence text, `NOTICE`
 states the layers, `REUSE.toml` maps every path and `galaxy.yml` declares the
-SPDX layers (`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`); the
-proprietary visuals are declared in `NOTICE`, `REUSE.toml` and
-`LICENSES/LicenseRef-Proprietary.txt`, and excluded from the collection by
-`galaxy.yml`. The project names and visual marks are brand identifiers protected
-by [`TRADEMARK.md`](TRADEMARK.md): forks must replace them. `reuse lint` proves
-the map.
+SPDX layers (`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`). The
+distinctive names and visual marks are brand identifiers documented in
+[`TRADEMARK.md`](TRADEMARK.md): forks must replace them. `reuse lint` proves the
+map.
 
 ## Project status
 
