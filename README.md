@@ -40,8 +40,8 @@ the Server/Workstation/Container family, shipped as the collection
 
 ## Requirements
 
-- a target running **Debian**; the supported release is named in the identity
-  distribution table, and an unknown release is refused;
+- a target running **Debian 13 (trixie)** — the supported release, named in the
+  identity distribution table; an unknown release is refused;
 - `ansible-core` **2.19 or later** on the controller, with SSH access to the
   target;
 - a privilege-escalation password: no account of the product holds `NOPASSWD`;
@@ -69,9 +69,10 @@ sha256sum -c SHA256SUMS
 The collection carries the roles, the playbooks, `meta/` and the licence texts.
 It does not carry an inventory: the site owns its inventory and its vault. The
 visuals the product applies (the Plymouth theme, the boot-menu image) ship inside
-their roles; the optional emerald set of `assets/` (wallpaper, mark, SVG sources)
-stays in the source archive. The source archive carries `inventories/example/`, which documents
-the site-facing variables with TEST-NET-1 values only.
+their roles; the optional Verdant Signal set of `assets/` (wallpaper, mark, SVG
+sources) stays in the source archive. The source archive carries
+`inventories/example/`, which documents the site-facing variables with
+TEST-NET-1 values only.
 
 ## Usage
 
@@ -164,14 +165,15 @@ The displayed name is `Server Edition`; a site overrides `identity_name` (and
 the URL variables the `identity` role reads). The boot is branded too: `plymouth`
 installs the splash the two editions share — the Workstation Edition theme with
 this product's square-rounded mark and `Server Edition` under it — and
-`branding` puts
-the product's image behind the GRUB menu. Both files ship inside their roles.
+`branding` puts the product's image behind the GRUB menu. Both files ship inside
+their roles.
 
 The source archive keeps the default visual set under `LicenseRef-Proprietary`
 (`assets/branding/`): a wallpaper, the mark and the SVG sources. No role installs
 those: a site that wants them copies them, or declares its own files from its own
-path and keeps its own licence for them. The Plymouth theme, images included, is
-`GPL-2.0-or-later`.
+path and keeps its own licence for them. The GRUB menu image
+(`roles/branding/files/`) is `LicenseRef-Proprietary` too; the Plymouth theme,
+images included, is `GPL-2.0-or-later`.
 
 ## Verify a run
 
@@ -180,15 +182,19 @@ path and keeps its own licence for them. The Plymouth theme, images included, is
 - A change that touches the link, the firewall or the accounts is not proved by
   `--check`: keep a console path.
 - The `audit` playbook measures the declared state after the converge.
+- The maintainer's reference servers (Debian 13 trixie, 2026-12-14) measured
+  99.99 % of CIS Debian 13 level 1 checks and 100 % of ANSSI-BP-028 enhanced,
+  zero OpenSCAP true positives, zero pending patched CVEs (`debsecan`), Lynis
+  85/100, `auditd` active and immutable (49 rules) and AppArmor active. These
+  figures describe those converged hosts, not every deployment.
 
 ## Project status
 
 `0.5.0` is the current release (the first was `0.1.0`). Debian amd64 is the only
 supported base; a newer Debian release is added when the product declares it.
-The product is maintained
-by one author; there is no support contract, service level or warranty, express
-or implied (see [`CONTRIBUTING.md`](CONTRIBUTING.md) and
-[`SECURITY.md`](SECURITY.md)).
+The product is maintained by one author; there is no support contract, service
+level or warranty, express or implied (see [`CONTRIBUTING.md`](CONTRIBUTING.md)
+and [`SECURITY.md`](SECURITY.md)).
 
 ## Forking
 
