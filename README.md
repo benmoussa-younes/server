@@ -1,6 +1,6 @@
 # Server Edition
 
-[![Release](https://img.shields.io/badge/release-0.3.9-blue)](https://github.com/benmoussa-younes/server/releases/tag/v0.3.9)
+[![Release](https://img.shields.io/badge/release-0.4.1-blue)](https://github.com/benmoussa-younes/server/releases/tag/v0.4.1)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/server/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/server/actions/workflows/ci.yml)
 

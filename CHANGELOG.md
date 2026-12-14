@@ -5,7 +5,40 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.1] - 2026-12-14
+
+### Fixed
+
+- `shell`: an interactive login no longer prints
+  `typeset: TMOUT : variable en lecture seule`. Debian's `/etc/profile`
+  sources `/etc/bash.bashrc` and then every `/etc/profile.d` file, so
+  `90-server-env.sh` runs twice; the value is now assigned once and the
+  export and the read-only mark are re-applied, which bash accepts. The role's
+  readback also reads an interactive login (`bash -lic`), where the double
+  source shows.
+- `integrity`: the daily `aide` check compares the product's declared paths
+  instead of Debian's stock whole-filesystem policy. That policy watches
+  `/dev`, `/run`, the audit log, the apt caches and the container store, and it
+  compares the inode, so it could never be clean on a live host: the unit
+  failed every day with exit 7 (new, removed and changed entries together).
+  The database is now rebuilt at the tail of a converge when it is missing or
+  when the host differs, with the difference written to the converge log
+  first, so a converged host exits 0 and a change made outside a converge is
+  reported.
+
+### Added
+
+- `integrity`: `integrity_aide_paths` (defaults to `integrity_paths`),
+  `integrity_aide_extra_paths` and `integrity_aide_rebuild`. A site that adds
+  its own paths imports `benmoussa.server.integrity` with
+  `tasks_from: rebuild.yml` at the tail of its play.
+
+### Changed
+
+- `integrity`: `integrity_aide_config` defaults to `/etc/server/aide.conf`, a
+  file the product owns; `/etc/aide/aide.conf` stays the package's and `dpkg`
+  keeps it. The database is written uncompressed (`gzip_dbout=no`) and the
+  role installs it itself instead of calling `aideinit`.
 
 ## [0.4.0] - 2026-12-12
 
