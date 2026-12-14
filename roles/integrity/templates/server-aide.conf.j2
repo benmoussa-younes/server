@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+database_in=file:{{ integrity_aide_database }}
+database_out=file:{{ integrity_aide_database }}.new
+gzip_dbout=no
+report_url=stdout
+ServerFiles = ftype+p+i+n+u+g+s+m+c+sha256
+{% for entry in integrity_aide_paths %}
+{{ entry.path }} ServerFiles
+{% endfor %}
+{% for path in integrity_aide_extra_paths %}
+{{ path }} ServerFiles
+{% endfor %}

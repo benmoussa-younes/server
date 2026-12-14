@@ -1,0 +1,109 @@
+---
+- name: The integrity policy parses
+  ansible.builtin.command:
+    argv: [/usr/bin/aide, "--config={{ integrity_aide_config }}", --config-check]
+  changed_when: false
+  check_mode: false
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+
+- name: The integrity database is read
+  ansible.builtin.stat:
+    path: "{{ integrity_aide_database }}"
+  register: integrity_aide_database_state
+  when: integrity_aide_check
+
+- name: The integrity check is run against the current baseline
+  ansible.builtin.command:
+    argv: [/usr/bin/aide, "--config={{ integrity_aide_config }}", --check]
+  register: integrity_aide_scan
+  changed_when: false
+  check_mode: false
+  failed_when: integrity_aide_scan.rc > 7
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+    - integrity_aide_database_state.stat.exists
+    - not (integrity_aide_policy.changed | default(false) | bool)
+
+- name: The differences are read
+  ansible.builtin.debug:
+    var: integrity_aide_scan.stdout_lines
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+    - integrity_aide_database_state.stat.exists
+    - (integrity_aide_scan.rc | default(0)) != 0
+
+- name: The rebuild is decided
+  ansible.builtin.set_fact:
+    integrity_aide_rebuild_now: >-
+      {{ not integrity_aide_database_state.stat.exists
+         or (integrity_aide_policy.changed | default(false) | bool)
+         or (integrity_aide_scan.rc | default(0)) != 0 }}
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+    - integrity_aide_rebuild | bool
+
+- name: The baseline is rebuilt from the declared paths
+  ansible.builtin.command:
+    argv: [/usr/bin/aide, "--config={{ integrity_aide_config }}", --init]
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - integrity_aide_rebuild_now | default(false) | bool
+
+- name: The rebuilt baseline replaces the previous one
+  ansible.builtin.copy:
+    src: "{{ integrity_aide_database }}.new"
+    dest: "{{ integrity_aide_database }}"
+    remote_src: true
+    owner: _aide
+    group: root
+    mode: "0600"
+  when:
+    - not ansible_check_mode
+    - integrity_aide_rebuild_now | default(false) | bool
+
+- name: The baseline is clean when the rebuild is refused
+  ansible.builtin.assert:
+    that:
+      - (integrity_aide_scan.rc | default(0)) == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: the integrity check reports differences and
+      `integrity_aide_rebuild` is false. Read the difference above, explain
+      it, then re-take the baseline.
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+    - not (integrity_aide_rebuild | bool)
+
+- name: The integrity database exists
+  ansible.builtin.stat:
+    path: "{{ integrity_aide_database }}"
+  register: integrity_aide_database_after
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+
+- name: The integrity database is recorded
+  ansible.builtin.assert:
+    that:
+      - integrity_aide_database_after.stat.exists
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ integrity_aide_database }} is missing, so no
+      daily check can tell a changed file from a declared one.
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check
+
+- name: The daily check passes on a converged host
+  ansible.builtin.systemd_service:
+    name: server-aide-check.service
+    state: started
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - integrity_aide_check

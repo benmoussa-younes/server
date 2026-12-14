@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: A SHA-256 baseline of the files no package owns.
+    short_description: A SHA-256 baseline and a daily check of the product's files.
     description:
       - >-
         Writes `/var/lib/server/manifest.sha256`, one `<sha256>  <path>` line
@@ -9,6 +9,13 @@ argument_specs:
         required file. The read-only audit verifies the manifest with
         `sha256sum -c`; an edit to `/etc/server`, a `server-*` script or a
         unit drop-in therefore fails the audit.
+      - >-
+        Declares the `aide` policy over the same paths (`integrity_aide_paths`,
+        `integrity_aide_extra_paths`) and runs the daily check against it. The
+        database is rebuilt at the tail of a converge when it is missing or
+        when the host differs from it, so the daily check only reports a change
+        made outside a converge. Debian's whole-filesystem policy is not used:
+        its paths change on their own on a live host.
     author: Younes BENMOUSSA
     options:
       integrity_paths:
@@ -27,3 +34,43 @@ argument_specs:
         type: str
         required: false
         description: The directory of the manifest, root-only.
+      integrity_aide_check:
+        type: bool
+        required: false
+        description: >-
+          Declares the daily check, its timer and its units. A host with the
+          check disabled installs no engine and carries no policy.
+      integrity_aide_config:
+        type: str
+        required: false
+        description: >-
+          The policy file, owned by the product. It is read by the check script
+          and by the rebuild, and never the package's own
+          `/etc/aide/aide.conf`, which `dpkg` owns.
+      integrity_aide_database:
+        type: str
+        required: false
+        description: The database the check compares against, root-only.
+      integrity_aide_paths:
+        type: list
+        elements: dict
+        required: false
+        description: >-
+          The paths the daily check watches, as `{path}` entries. Defaults to
+          `integrity_paths`; a path that is absent is silently skipped, so an
+          optional entry costs nothing.
+      integrity_aide_extra_paths:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          Paths a site adds to the check, as absolute paths. A site that adds
+          one imports this role with `tasks_from: rebuild.yml` at the tail of
+          its own play, so the baseline includes its last write.
+      integrity_aide_rebuild:
+        type: bool
+        required: false
+        description: >-
+          Rebuilds the database at the tail of a converge when it is missing or
+          when the host differs, and records the difference first. A host that
+          refuses the rebuild fails the converge on a difference instead.
