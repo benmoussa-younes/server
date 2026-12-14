@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/boot/grub/grub.cfg`.
 - `hardening`: audit rules cover `umount2`, media export, faillock and
   `sudo.log`, and the watch paths are created before the ruleset loads.
+- `keyboard`: GRUB loads the declared keymap through `at_keyboard` with
+  `console` as the fallback input, resolves it through `${prefix}` on a
+  separate `/boot`, and reads both lines back from `/boot/grub/grub.cfg`.
 
 ### Fixed
 

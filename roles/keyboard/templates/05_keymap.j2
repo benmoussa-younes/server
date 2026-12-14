@@ -8,4 +8,6 @@ exec tail -n +3 "$0"
 # `grub-kbdcomp` (console-setup's ckbcomp) and loaded here, before any menu
 # entry is drawn.
 insmod keylayouts
-keymap /boot/grub/keymap/{{ keyboard_grub_keymap_name }}.gkb
+insmod at_keyboard
+terminal_input at_keyboard console
+keymap ${prefix}/keymap/{{ keyboard_grub_keymap_name }}.gkb
