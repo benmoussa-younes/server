@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-14
+
+### Added
+
+- `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
+  `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
+  hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
+  `--unrestricted` so an unattended boot does not prompt while editing and the
+  GRUB console still require the password, and reads both back from
+  `/boot/grub/grub.cfg`.
+- `hardening`: audit rules cover `umount2`, media export, faillock and
+  `sudo.log`, and the watch paths are created before the ruleset loads.
+
+### Fixed
+
+- `base`: the AIDE database and check script are built before the manifest, so
+  the first converge records the final script (INT-01).
+- `audit`: the report path is the stable `/var/log/server/audit.json`, AUD-04
+  checks event presence rather than a changing count, and CIS-02 accepts the
+  site's conditional `TMOUT` assignment.
+
 ## [0.4.1] - 2026-12-14
 
 ### Fixed
@@ -369,7 +390,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/benmoussa-younes/server/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/benmoussa-younes/server/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/benmoussa-younes/server/compare/v0.3.9...v0.4.0
 [0.3.9]: https://github.com/benmoussa-younes/server/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/benmoussa-younes/server/compare/v0.3.7...v0.3.8
