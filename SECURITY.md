@@ -7,9 +7,9 @@
 | 0.5.x | yes |
 | older | no |
 
-A release is supported until a later release explicitly withdraws it. Debian
-is the supported base; a future Debian release is added when the product
-declares it.
+Only the current release line is supported; an earlier line is withdrawn when
+a new minor line is published. Debian is the supported base; a future Debian
+release is added when the product declares it.
 
 Security fixes are considered on a **best-effort** basis for the current 0.5.x
 tree. There is no long-term support branch, support contract, response-time
@@ -66,8 +66,13 @@ The product declares:
 
 - `nftables` input default-deny, with SSH restricted to the declared sources;
 - SSH algorithm lists without SHA-1 or CBC, and a declared OpenSSL policy;
-- `pam_pwquality`, `pam_faillock` and a password lifetime;
-- sysctl, module, auditd and resource-limit hardening;
-- a local encrypted restic backup with a weekly integrity check.
+- `pam_pwquality`, `pam_faillock`, a password lifetime and history, `su`
+  restricted to an empty group and a sudo log file;
+- sysctl, module, auditd (loaded immutable), resource-limit hardening and an
+  optional GRUB password;
+- a local encrypted restic backup with a weekly integrity check and a restore
+  proof;
+- a SHA-256 baseline and a daily AIDE check over the paths the product writes.
 
-The exact values are in `roles/*/defaults/main.yml` and the role comments.
+The exact values are in `roles/*/defaults/main.yml` and each role's
+`meta/argument_specs.yml`.
