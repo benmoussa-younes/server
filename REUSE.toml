@@ -17,9 +17,18 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
-# The optional product visuals are the same licence as the code.
+# The default product visuals are the product's own, under GPL-2.0-or-later.
 [[annotations]]
-path = ["assets/branding/*.png", "assets/branding/*.svg"]
+path = ["assets/branding/*.png", "assets/branding/*.svg", "roles/branding/files/server-grub.png", "roles/branding/files/server-grub.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
-SPDX-License-Identifier = "AGPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The Plymouth theme: the script derives from Debian's `softwaves`; the images
+# are new work by the copyright holder. The whole theme keeps the GPL licence
+# and its upstream authors.
+[[annotations]]
+path = ["roles/plymouth/files/theme/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2009 Canonical Ltd.; 2010-2016 Aurélien Couderc; 2014-2016 Juliette Taka; Alberto Milone; 2026 Younes BENMOUSSA"
+SPDX-License-Identifier = "GPL-2.0-or-later"
