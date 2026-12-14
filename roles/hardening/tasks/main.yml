@@ -300,6 +300,24 @@
     enabled: true
   when: not ansible_check_mode
 
+# Audit watches need their path to exist when the ruleset loads.
+- name: The audit watch paths exist
+  ansible.builtin.file:
+    path: /var/log/faillock
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: The sudo audit log exists
+  ansible.builtin.copy:
+    content: ""
+    dest: /var/log/sudo.log
+    force: false
+    owner: root
+    group: root
+    mode: "0600"
+
 # Debian ships `auditd` with an EMPTY ruleset: it logs PAM session events and
 # audits nothing else. This product declares what it wants audited, in `rules.d`
 # (the package's own file carries the control directives).
