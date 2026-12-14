@@ -34,7 +34,7 @@
     <circle cx="150" cy="256" r="14"/>
     <circle cx="150" cy="354" r="14"/>
   </g>
-  <text x="240" y="1860" font-family="DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#a7f3d0" opacity="0.92">SERVER EDITION</text>
-  <text x="240" y="1925" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#6ee7b7" opacity="0.62">DEBIAN · SYSTEMD</text>
+  <text x="240" y="1860" font-family="Inter, DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#a7f3d0" opacity="0.92">SERVER EDITION</text>
+  <text x="240" y="1925" font-family="Inter, DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#6ee7b7" opacity="0.62">DEBIAN · SYSTEMD</text>
 
 </svg>

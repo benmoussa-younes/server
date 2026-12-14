@@ -55,10 +55,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-server-0.3.9.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-server-0.5.0.tar.gz -p ./collections
 ```
 
-The release also carries `server-0.3.9-src.tar.gz` (the source tree with the
+The release also carries `server-0.5.0-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`. Verify the
 checksums before installing:
 
@@ -163,7 +163,8 @@ README of its own: its contract is its variables and its
 The displayed name is `Server Edition`; a site overrides `identity_name` (and
 the URL variables the `identity` role reads). The boot is branded too: `plymouth`
 installs the splash the two editions share — the Workstation Edition theme with
-this product's circular mark and `Server Edition` under it — and `branding` puts
+this product's square-rounded mark and `Server Edition` under it — and
+`branding` puts
 the product's image behind the GRUB menu. Both files ship inside their roles.
 
 The source archive keeps the default visual set under `GPL-2.0-or-later`
@@ -181,7 +182,7 @@ path and keeps its own licence for them.
 
 ## Project status
 
-`0.3.9` is the current release (the first was `0.1.0`). Debian amd64 is the only
+`0.5.0` is the current release (the first was `0.1.0`). Debian amd64 is the only
 supported base; a newer Debian release is added when the product declares it.
 The product is maintained
 by one author; there is no support contract, service level or warranty, express
