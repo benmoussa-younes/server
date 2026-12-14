@@ -48,13 +48,18 @@
 
 ## Filesystem mounts.
 -a always,exit -F arch=b64 -S mount -k mounts
+-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=unset -k export
+-a always,exit -F arch=b32 -S mount -F auid>=1000 -F auid!=unset -k export
+-a always,exit -F arch=b64 -S umount2 -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b32 -S umount2 -F auid>=1000 -F auid!=unset -k perm_mod
 
 ## Sessions and logins (CIS 6.2.3.9, 6.2.3.10). `utmp` does not exist on a
-## systemd Debian, and `/run/faillock` appears only after a first lockout: a
-## watch on a missing path fails the whole load, so only real files are watched.
+## systemd Debian; the product creates `/var/log/faillock` for the faillock watch.
 -w /var/log/wtmp -p wa -k logins
 -w /var/log/btmp -p wa -k logins
 -w /var/log/lastlog -p wa -k logins
+-w /var/log/faillock -p wa -k logins
+-w /var/log/sudo.log -p wa -k maintenance
 
 ## Discretionary access control changes (CIS 6.2.3.8). `fchmodat2` exists on
 ## this kernel; a syscall name the kernel does not know would fail the load.
