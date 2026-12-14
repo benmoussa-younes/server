@@ -196,3 +196,27 @@
 
 - name: The console font and vconsole state are applied now
   ansible.builtin.meta: flush_handlers
+
+- name: The boot menu keyboard configuration is read back
+  ansible.builtin.slurp:
+    src: /boot/grub/grub.cfg
+  register: keyboard_grub_config
+  when:
+    - not ansible_check_mode
+    - keyboard_layout | length > 0
+
+- name: The boot menu maps the declared keyboard through at_keyboard
+  ansible.builtin.assert:
+    that:
+      - "'insmod at_keyboard' in (keyboard_grub_config.content | b64decode)"
+      - "'terminal_input at_keyboard console' in (keyboard_grub_config.content | b64decode)"
+      - >-
+        ('keymap ${prefix}/keymap/' ~ keyboard_grub_keymap_name ~ '.gkb')
+        in (keyboard_grub_config.content | b64decode)
+    fail_msg: >-
+      {{ inventory_hostname }}: /boot/grub/grub.cfg does not carry the
+      at_keyboard input and the declared keymap line; read
+      `{{ keyboard_grub_script }}` and run `update-grub`.
+  when:
+    - not ansible_check_mode
+    - keyboard_layout | length > 0
