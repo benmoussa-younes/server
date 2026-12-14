@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `branding`: the SVGs name Inter before the DejaVu Sans fallback.
+- `plymouth`: the documentation names the default square-rounded mark, not a
+  circular badge.
 - `base`: the AIDE database and check script are built before the manifest, so
   the first converge records the final script (INT-01).
 - `audit`: the report path is the stable `/var/log/server/audit.json`, AUD-04
@@ -303,7 +306,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   regenerates the menu and reads the `background_image` line back.
 - `plymouth`: the boot splash is the product's. A `plymouth` role installs the
   `server` theme from its own `files/theme` -- the Workstation Edition splash
-  (softwaves) with this product's circular mark and `Server Edition` under it,
+  (softwaves) with this product's square-rounded mark and `Server Edition`
+  under it,
   and the boot/shutdown/reboot/fsck/password messages --
   selects it, compiles it into the initramfs and reads the selection back from
   the archive the boot actually opens. `plymouth-themes` is installed with it:
