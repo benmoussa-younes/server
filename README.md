@@ -167,11 +167,10 @@ this product's square-rounded mark and `Server Edition` under it — and
 `branding` puts
 the product's image behind the GRUB menu. Both files ship inside their roles.
 
-The source archive keeps the default visual set under `LicenseRef-Proprietary`
+The source archive keeps the default visual set under `GPL-2.0-or-later`
 (`assets/branding/`): a wallpaper, the mark and the SVG sources. No role installs
 those: a site that wants them copies them, or declares its own files from its own
-path and keeps its own licence for them. The Plymouth theme, images included, is
-`GPL-2.0-or-later`.
+path and keeps its own licence for them.
 
 ## Verify a run
 
@@ -206,9 +205,9 @@ support beyond the licence.
 ## Licence
 
 The product code is `AGPL-3.0-or-later`; the documentation is
-`CC-BY-SA-4.0`; the default visuals are `LicenseRef-Proprietary`; the Plymouth
-theme is `GPL-2.0-or-later`. `LICENSE` is the AGPL text, `LICENSES/` holds
-every licence text, `NOTICE` states the layers and `REUSE.toml` maps every path.
+`CC-BY-SA-4.0`; the default visuals and the Plymouth theme are
+`GPL-2.0-or-later`. `LICENSE` is the AGPL text, `LICENSES/` holds every licence
+text, `NOTICE` states the layers and `REUSE.toml` maps every path.
 `reuse lint` proves the map.
 
 ## Contributing and security

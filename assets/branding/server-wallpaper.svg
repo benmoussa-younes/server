@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="Dark wave background — Tide">
   <!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
-  <!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#020d09"/>
