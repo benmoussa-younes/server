@@ -453,7 +453,7 @@
          | regex_findall('(?m)^UMASK\s+(\S+)') | first | default('') }}
     audit_timeout: >-
       {{ (audit_pam_files.results[4].content | default('') | b64decode)
-         | regex_findall('(?m)^\s*(?:(?:typeset|declare)\s+-xr\s+)?TMOUT=([0-9]+)')
+         | regex_findall('(?m)(?:^|\|\|)\s*(?:(?:typeset|declare)\s+-xr\s+)?TMOUT=([0-9]+)')
          | first | default('0') }}
     audit_legacy_installed: >-
       {{ ansible_facts.packages.keys() | list | intersect(audit_legacy_packages) }}
@@ -879,7 +879,7 @@
                                    in audit_nft.stdout))
                    else 'fail'},
         {'id': 'AUD-04', 'expected': 'audit events in the trail',
-         'observed': audit_audit_events ~ ' events',
+         'observed': ('events present' if (audit_audit_events | int) > 0 else 'no events'),
          'result': 'pass' if (audit_audit_events | int) > 0 else 'fail'},
         {'id': 'INT-01', 'expected': 'product-owned files match the manifest',
          'observed': ('all files match' if audit_manifest_ok | bool
