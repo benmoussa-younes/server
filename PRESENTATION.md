@@ -160,8 +160,10 @@ Keep a console path for the first run: the link moves only in
 | Plymouth theme | `GPL-2.0-or-later` | `roles/plymouth/files/theme/` |
 
 `LICENSE` is the AGPL text, `LICENSES/` holds every licence text, `NOTICE`
-states the layers, `REUSE.toml` maps every path and `galaxy.yml` declares all
-four layers; `reuse lint` proves the map.
+states the layers, `REUSE.toml` maps every path and `galaxy.yml` declares the
+SPDX layers (`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`); the
+proprietary visuals are declared in `NOTICE`, `REUSE.toml` and
+`LICENSES/LicenseRef-Proprietary.txt`. `reuse lint` proves the map.
 
 ## Project status
 

@@ -36,9 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs`: the README, `assets/README.md` and `SECURITY.md` match the Verdant
   Signal visuals, the 0.5.0 support line and the visual licence split; the
   0.3.5 entry keeps its released wording.
-- `galaxy.yml`: the collection declares every licence layer it carries:
-  AGPL-3.0-or-later, CC-BY-SA-4.0, GPL-2.0-or-later and
-  LicenseRef-Proprietary.
+- `galaxy.yml`: the collection declares its SPDX licence layers:
+  AGPL-3.0-or-later, CC-BY-SA-4.0 and GPL-2.0-or-later; the proprietary
+  visuals are declared in `NOTICE`, `REUSE.toml` and
+  `LICENSES/LicenseRef-Proprietary.txt`, because the collection schema accepts
+  only SPDX identifiers.
 - `ci`: `yamllint` and `reuse lint` run in CI as documented; `CONTRIBUTING.md`,
   `SECURITY.md` and the role catalog match the checks, support rule and role
   contracts.

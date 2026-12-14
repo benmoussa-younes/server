@@ -251,8 +251,10 @@ The product code is `AGPL-3.0-or-later`; the documentation is
 `CC-BY-SA-4.0`; the default visuals are `LicenseRef-Proprietary`; the Plymouth
 theme is `GPL-2.0-or-later`. `LICENSE` is the AGPL text, `LICENSES/` holds
 every licence text, `NOTICE` states the layers and `REUSE.toml` maps every path.
-`galaxy.yml` declares every layer the collection carries; `reuse lint` proves
-the map.
+`galaxy.yml` declares the SPDX layers the collection carries
+(`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`); the proprietary
+visuals are declared in `NOTICE`, `REUSE.toml` and
+`LICENSES/LicenseRef-Proprietary.txt`. `reuse lint` proves the map.
 
 ## Contributing and security
 
