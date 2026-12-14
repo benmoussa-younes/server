@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `branding`: the default visual set uses the Verdant Signal flat marks and the
-  dark wave background; the GRUB image and the Plymouth theme images carry them,
-  and the default visuals are `GPL-2.0-or-later` with the theme.
+  dark wave background; the GRUB image and the Plymouth theme images carry them, Plymouth keeps the
+  default mark, and the default visuals are `GPL-2.0-or-later` with the theme.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
