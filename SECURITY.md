@@ -21,7 +21,7 @@ warranty, as stated in [`LICENSE`](LICENSE) and `LICENSES/`.
 
 Do not open a public issue. Report it privately to:
 
-**younes.benmoussa@pm.me**
+**younes.benmoussa@bit-crafts.com**
 
 Include:
 

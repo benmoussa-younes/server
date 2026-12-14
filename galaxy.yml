@@ -6,7 +6,7 @@ name: server
 version: "0.5.0"
 readme: README.md
 authors:
-  - Younes BENMOUSSA <younes.benmoussa@pm.me>
+  - Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 description: >-
   Ansible roles that turn a freshly installed Debian into a hardened,
   identified, systemd-native server: accounts, identity, the link, the resolver,

@@ -44,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contracts.
 - `docs`: the README, `PRESENTATION.md` and `CONTRIBUTING.md` state that the
   original repository accepts no external modifications and that forks are
-  encouraged under the licence terms.
+  encouraged under the licence terms; the public maintainer contact is
+  `younes.benmoussa@bit-crafts.com` across packaging, licence metadata and
+  `SECURITY.md`.
 - `base`: the AIDE database and check script are built before the manifest, so
   the first converge records the final script (INT-01).
 - `audit`: the report path is the stable `/var/log/server/audit.json`, AUD-04

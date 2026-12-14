@@ -1,27 +1,27 @@
 version = 1
 SPDX-PackageName = "server"
-SPDX-PackageSupplier = "Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-PackageSupplier = "Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-PackageDownloadLocation = "https://github.com/benmoussa-younes/server"
 
 # Default: the product's Ansible code and the repository tooling.
 [[annotations]]
 path = "**"
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Documentation is content, licensed separately from the code.
 [[annotations]]
 path = ["README.md", "AGENTS.md", "NOTICE", "**/*.md", "CHANGELOG.md"]
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # The default product visuals outside the Plymouth theme are proprietary.
 [[annotations]]
 path = ["assets/branding/*.png", "assets/branding/*.svg", "roles/branding/files/server-grub.png", "roles/branding/files/server-grub.svg"]
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "LicenseRef-Proprietary"
 
 # The Plymouth theme: the script derives from Debian's `softwaves`; the whole
