@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   circular badge.
 - `docs`: the README, `assets/README.md` and `SECURITY.md` match the Verdant
   Signal visuals, the 0.5.0 support line and the `GPL-2.0-or-later` visual
-  licence; the 0.3.5 entry keeps its released wording.
+  licence; the 0.3.0 entry keeps its released wording.
 - `galaxy.yml`: the collection declares its SPDX licence layers:
   AGPL-3.0-or-later, CC-BY-SA-4.0 and GPL-2.0-or-later, which cover every
   shipped file.
@@ -328,7 +328,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   regenerates the menu and reads the `background_image` line back.
 - `plymouth`: the boot splash is the product's. A `plymouth` role installs the
   `server` theme from its own `files/theme` -- the Workstation Edition splash
-  (softwaves) with this product's circular mark and `Server Edition` under it,
+  (softwaves) with this product's square-rounded mark and `Server Edition`
+  under it,
   and the boot/shutdown/reboot/fsck/password messages --
   selects it, compiles it into the initramfs and reads the selection back from
   the archive the boot actually opens. `plymouth-themes` is installed with it:
