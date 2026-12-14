@@ -209,13 +209,18 @@ deployment, and they are measurements, not a certification.
 
 | Measure | server-01 | server-02 |
 |---|---|---|
-| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % (305 pass) | 99.99 % (303 pass) |
-| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % (198 pass) | 100 % (197 pass) |
+| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % score (305 pass) | 99.99 % score (303 pass) |
+| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % score (198 pass) | 100 % score (197 pass) |
 | OpenSCAP true positives | 0 | 0 |
 | Patched CVEs pending (`debsecan`) | 0 | 0 |
 | Lynis | 85/100 | 85/100 |
 | `auditd` | active, immutable, 49 rules | active, immutable, 49 rules |
 | AppArmor | active | active |
+
+The percentages are OpenSCAP's weighted score, not a pass-to-total ratio; the
+parenthesised count is the number of passing rules. At measurement time the
+running kernel of both reference servers had not yet taken every declared
+kernel argument; a reboot was pending.
 
 An OpenSCAP rule that did not pass is classified as a false positive, an
 accepted deviation or an audit limit, with its reason in the site audit
