@@ -10,9 +10,11 @@ umask {{ shell_umask }}
 
 # An idle session does not stay open forever.
 if [ -n "${BASH_VERSION:-}" ]; then
-	typeset -xr TMOUT={{ shell_timeout }}
+	[ -n "${TMOUT:-}" ] || TMOUT={{ shell_timeout }}
+	export TMOUT
+	readonly TMOUT
 else
-	TMOUT={{ shell_timeout }}
+	[ -n "${TMOUT:-}" ] || TMOUT={{ shell_timeout }}
 	export TMOUT
 fi
 
