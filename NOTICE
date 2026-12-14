@@ -32,12 +32,14 @@ Aurélien Couderc; 2014-2016 Juliette Taka; Alberto Milone. No file in
 
 ## Names and marks
 
-The names Server Edition, Workstation Edition, Container, BitCrafts and
-Verdant Signal, and the associated logos, wallpapers, boot splash and GRUB
-images, identify the project and its owner. The copyright licences grant
-permission over the code and documentation; they grant no right to use those
-names or visual marks as the identity of a fork or derived product, to suggest
-endorsement, or to reproduce the project's brand. See `TRADEMARK.md`.
+BitCrafts and Verdant Signal, with the associated logos and visual marks,
+identify the project and its owner. Server Edition, Workstation Edition and
+Container are descriptive product names used under the BitCrafts brand, not
+trademarks claimed on their own, and no trademark registration is claimed. The
+copyright licences grant permission over the code and documentation only; they
+grant no right to use the distinctive names or visual marks as the identity of
+a fork or derived product, to suggest endorsement, or to reproduce the project's
+brand. See `TRADEMARK.md`.
 
 ## Ansible and Debian
 
