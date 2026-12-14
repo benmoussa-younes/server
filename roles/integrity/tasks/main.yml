@@ -4,6 +4,16 @@
 # line per file: `<sha256>  <path>`, the format `sha256sum -c` reads. The audit
 # verifies it; a root attacker can rewrite both, so this detects drift, not a
 # compromised root.
+- name: The integrity policy is declared
+  ansible.builtin.template:
+    src: server-aide.conf.j2
+    dest: "{{ integrity_aide_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: integrity_aide_policy
+  when: integrity_aide_check
+
 - name: The baseline directory exists
   ansible.builtin.file:
     path: "{{ integrity_manifest_dir }}"

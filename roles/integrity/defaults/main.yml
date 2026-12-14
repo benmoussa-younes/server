@@ -79,6 +79,7 @@ integrity_paths:
   # accounts
   - { path: "{{ accounts_password_expiry_marker }}", optional: true }
   # integrity
+  - { path: "{{ integrity_aide_config }}", optional: true }
   - { path: "{{ integrity_aide_check_script }}", optional: true }
   - { path: /etc/systemd/system/server-aide-check.service, optional: true }
   - { path: /etc/systemd/system/server-aide-check.timer, optional: true }
@@ -90,7 +91,10 @@ integrity_aide_packages:
   - aide
   - aide-common
 integrity_aide_database: /var/lib/aide/aide.db
-integrity_aide_config: /etc/aide/aide.conf
+integrity_aide_config: /etc/server/aide.conf
+integrity_aide_paths: "{{ integrity_paths }}"
+integrity_aide_extra_paths: []
+integrity_aide_rebuild: true
 integrity_aide_check: true
 integrity_aide_check_script: /usr/local/sbin/server-aide-check
 integrity_aide_check_on_calendar: "*-*-* 03:40:00"

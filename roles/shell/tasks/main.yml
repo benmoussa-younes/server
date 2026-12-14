@@ -138,6 +138,37 @@
     - not ansible_check_mode
     - accounts_human.name is defined
 
+- name: The session settings are read back from an interactive login shell
+  ansible.builtin.command:
+    cmd: >-
+      sudo -u {{ accounts_human.name }} -H env LC_ALL=C bash -lic
+      'echo "TMOUT=$TMOUT"; declare -p TMOUT'
+  register: shell_effective_interactive
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - not ansible_check_mode
+    - accounts_human.name is defined
+
+- name: An interactive login applies the declared environment once
+  ansible.builtin.assert:
+    that:
+      - "'TMOUT=' ~ (shell_timeout | string) in shell_effective_interactive.stdout"
+      - >-
+        shell_effective_interactive.stdout is search('declare -rx TMOUT="'
+        ~ (shell_timeout | string) ~ '"')
+      - shell_effective_interactive.stderr is not search('readonly')
+    fail_msg: >-
+      {{ inventory_hostname }}: an interactive login re-runs
+      `{{ shell_env_file }}` -- Debian's `/etc/profile` sources
+      `/etc/bash.bashrc`, then `/etc/profile.d` -- so every declaration in it
+      must be idempotent. Read back:
+      {{ shell_effective_interactive.stderr_lines | default([]) | join(' | ') }}.
+  when:
+    - not ansible_check_mode
+    - accounts_human.name is defined
+
 - name: The dashboard and the retired files are read back
   ansible.builtin.stat:
     path: "{{ item }}"
