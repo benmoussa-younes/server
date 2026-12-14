@@ -74,18 +74,19 @@
         tasks_from: expire.yml
       tags: [accounts]
 
-    # The integrity baseline is taken after the last file the product writes --
-    # the expiry marker -- so the audit's manifest matches the host.
-    - name: The baseline includes the last write
-      ansible.builtin.import_role:
-        name: integrity
-      tags: [integrity]
-
-    # The file integrity database is built after the manifest, so the first
-    # daily check compares against the machine's final state, not an
-    # intermediate one.
+    # The file integrity database and its check script are declared before the
+    # baseline is taken, so the manifest records the final script on the first
+    # converge after a template change.
     - name: The integrity database is built after the last write
       ansible.builtin.import_role:
         name: integrity
         tasks_from: aide.yml
+      tags: [integrity]
+
+    # The integrity baseline is taken after the last file the product writes --
+    # the expiry marker and the check script -- so the audit's manifest matches
+    # the host.
+    - name: The baseline includes the last write
+      ansible.builtin.import_role:
+        name: integrity
       tags: [integrity]

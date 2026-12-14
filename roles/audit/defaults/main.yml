@@ -3,7 +3,7 @@
 # decides where it travels. A JSON file per run, plus a readable summary on
 # stdout.
 audit_report_dir: /var/log/server
-audit_report_file: "{{ audit_report_dir }}/audit-{{ ansible_date_time.iso8601_basic_short }}.json"
+audit_report_file: "{{ audit_report_dir }}/audit.json"
 # The report names accounts, units and paths: it is not world-readable. `adm`
 # is the group Debian gives the log readers, so the operator who reads the
 # journal reads the audit without escalating.
