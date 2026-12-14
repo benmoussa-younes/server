@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs`: the README, `assets/README.md` and `SECURITY.md` match the Verdant
   Signal visuals, the 0.5.0 support line and the visual licence split; the
   0.3.5 entry keeps its released wording.
+- `galaxy.yml`: the collection declares every licence layer it carries:
+  AGPL-3.0-or-later, CC-BY-SA-4.0, GPL-2.0-or-later and
+  LicenseRef-Proprietary.
 - `base`: the AIDE database and check script are built before the manifest, so
   the first converge records the final script (INT-01).
 - `audit`: the report path is the stable `/var/log/server/audit.json`, AUD-04
