@@ -6,7 +6,7 @@ name: server
 version: "0.5.0"
 readme: README.md
 authors:
-  - Younes BENMOUSSA <younes.benmoussa@pm.me>
+  - Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 description: >-
   Ansible roles that turn a freshly installed Debian into a hardened,
   identified, systemd-native server: accounts, identity, the link, the resolver,
@@ -15,6 +15,7 @@ description: >-
 license:
   - AGPL-3.0-or-later
   - CC-BY-SA-4.0
+  - GPL-2.0-or-later
 tags:
   - debian
   - hardening
@@ -58,9 +59,9 @@ build_ignore:
   - .idea/**
   - docs
   - docs/**
-  # The optional server visuals stay in the source archive; the collection
-  # itself is the product, not a wallpaper payload. The Plymouth theme is not
-  # one of them: it ships inside `roles/plymouth/files/`.
+  # The optional wallpaper and mark set stays in the source archive; the
+  # collection itself is the product, not a wallpaper payload. The Plymouth
+  # theme and the GRUB image ship inside their roles.
   - assets
   - assets/**
   - AGENTS.md

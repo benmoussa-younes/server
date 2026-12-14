@@ -61,6 +61,12 @@ jobs:
       - name: Ansible lint on the whole repository
         run: ansible-lint
 
+      - name: YAML lint
+        run: yamllint -c .yamllint roles playbooks inventories
+
+      - name: Check the licence map
+        run: reuse lint
+
       - name: Check the repository scripts
         run: |
           scripts check --deny-warnings tools/scripts/binaries/gate.scs

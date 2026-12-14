@@ -10,21 +10,25 @@ passes the gate.
 - Keep the invariants: base machine only, systemd end to end, fully-qualified
   modules, no site data, idempotence. `AGENTS.md` states them.
 
-## External contributions
+## External contributions and forks
 
-External contributions are **not accepted at this time**. Server Edition is maintained
-by the owner; unsolicited pull requests, patches and issues may be closed
-without review. This policy does not limit the rights the licences grant you:
-the source is free software, and you may fork it and modify it under the licence
-terms.
+The original repository is **read-only for external users**: unsolicited pull
+requests, patches and direct modifications are not accepted, reviewed or merged,
+and issues may be closed without review. Server Edition is maintained by its
+owner.
+
+A **fork is encouraged**. This policy does not limit the rights the licences
+grant you: the source is free software, and you may fork it and modify your fork
+under the licence terms.
 
 ## Support and warranty
 
 No support, service level or warranty is provided, express or implied. The
 product is distributed under **AGPL-3.0-or-later** and the documentation under
 **CC-BY-SA-4.0**, without warranty, as stated in [`LICENSE`](LICENSE),
-`LICENSES/` and `NOTICE`. The product configures a machine; the services a site adds are the site's. You are responsible for your deployment and
-for complying with the licences when you redistribute or modify the code.
+`LICENSES/` and `NOTICE`. The product configures a machine; the services a site
+adds are the site's. You are responsible for your deployment and for complying
+with the licences when you redistribute or modify the code.
 
 ## What a change must carry
 
@@ -39,7 +43,9 @@ for complying with the licences when you redistribute or modify the code.
 
 ## The gate
 
-Run from the repository root; a change is not done until it passes:
+The gate commands need the `scripts` 0.3.0 interpreter; the CI workflow shows
+the pinned download and its SHA-256 check. Run from the repository root; a
+change is not done until this passes:
 
 ```sh
 ansible-lint playbooks roles
@@ -50,7 +56,8 @@ scripts run tools/scripts/binaries/gate.scs
 ```
 
 The gate also builds the collection and inspects the archive, so a file that
-should not ship fails before the tag.
+should not ship fails before the tag. CI runs the same linters plus
+`ansible-test sanity` and `ansible-playbook --syntax-check`.
 
 A change that touches the link, the firewall or the accounts is **not** proven
 by `--check`. Say what was measured, on which machine, and keep a console path.
@@ -60,6 +67,7 @@ by `--check`. Say what was measured, on which machine, and keep a console path.
 - One branch per task, `work/<slug>`.
 - English, imperative subject; the body says **why**, not what the diff shows.
 - One concern per commit.
+- Commits and tags are GPG-signed.
 - Do not commit an artifact (`dist/`, `artifacts/`), a vault or a site
   inventory.
 

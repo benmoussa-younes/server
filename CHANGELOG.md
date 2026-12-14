@@ -9,10 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs`: `PRESENTATION.md` presents the project; the README carries measured
+  compliance badges and a per-host table from the 2026-12-14 reference-server
+  audit, scoped to those hosts.
 - `branding`: the default visual set uses the Verdant Signal flat marks and the
-  dark wave background; the GRUB image and the Plymouth theme images carry them,
-  Plymouth keeps the default mark, the default visuals are
-  `LicenseRef-Proprietary`, and the Plymouth theme stays `GPL-2.0-or-later`.
+  dark wave background; the GRUB image, the optional wallpaper and mark set and
+  the product's Plymouth theme images are `GPL-2.0-or-later`, the GRUB image
+  and the Plymouth theme ship inside their roles, and the optional wallpaper and
+  mark set stays in the source archive's `assets/branding/`.
+- `TRADEMARK.md`: describes which names and marks are brand identifiers and
+  what a fork must replace so the code can be used under its licence without
+  reproducing the project's brand.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
@@ -30,6 +37,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `branding`: the SVGs name Inter before the DejaVu Sans fallback.
 - `plymouth`: the documentation names the default square-rounded mark, not a
   circular badge.
+- `docs`: the README, `assets/README.md` and `SECURITY.md` match the Verdant
+  Signal visuals, the 0.5.0 support line and the `GPL-2.0-or-later` visual
+  licence; the 0.3.5 entry keeps its released wording.
+- `galaxy.yml`: the collection declares its SPDX licence layers:
+  AGPL-3.0-or-later, CC-BY-SA-4.0 and GPL-2.0-or-later, which cover every
+  shipped file.
+- `ci`: `yamllint` and `reuse lint` run in CI as documented; `CONTRIBUTING.md`,
+  `SECURITY.md` and the role catalog match the checks, support rule and role
+  contracts.
+- `docs`: the README, `PRESENTATION.md` and `CONTRIBUTING.md` state that the
+  original repository accepts no external modifications and that forks are
+  encouraged under the licence terms; the public maintainer contact is
+  `younes.benmoussa@bit-crafts.com` across packaging, licence metadata and
+  `SECURITY.md`.
 - `base`: the AIDE database and check script are built before the manifest, so
   the first converge records the final script (INT-01).
 - `audit`: the report path is the stable `/var/log/server/audit.json`, AUD-04
@@ -307,8 +328,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   regenerates the menu and reads the `background_image` line back.
 - `plymouth`: the boot splash is the product's. A `plymouth` role installs the
   `server` theme from its own `files/theme` -- the Workstation Edition splash
-  (softwaves) with this product's square-rounded mark and `Server Edition`
-  under it,
+  (softwaves) with this product's circular mark and `Server Edition` under it,
   and the boot/shutdown/reboot/fsck/password messages --
   selects it, compiles it into the initramfs and reads the selection back from
   the archive the boot actually opens. `plymouth-themes` is installed with it:

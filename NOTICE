@@ -5,29 +5,42 @@ mapping is in `REUSE.toml`; the full texts are in `LICENSES/`.
 
 ## The product code
 
-Copyright 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>.
+Copyright 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>.
 Licensed under the GNU Affero General Public License, version 3 or later
 (`AGPL-3.0-or-later`). See `LICENSE` and
 `LICENSES/AGPL-3.0-or-later.txt`.
 
 ## The documentation
 
-Copyright 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>.
+Copyright 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>.
 Licensed under Creative Commons Attribution-ShareAlike 4.0 International
 (`CC-BY-SA-4.0`). See `LICENSES/CC-BY-SA-4.0.txt`.
 
 ## The visuals
 
-The default visual set outside the Plymouth theme -- the wallpaper and mark in
-`assets/branding/` and the GRUB image in `roles/branding/files/` -- is
-Copyright 2026 Younes BENMOUSSA and proprietary (`LicenseRef-Proprietary`); no
-licence is granted. See `LICENSES/LicenseRef-Proprietary.txt`.
+The default visual set -- the wallpaper, mark, GRUB image and SVG sources --
+and the product's Plymouth theme images are Copyright 2026 Younes BENMOUSSA
+and distributed under `GPL-2.0-or-later`. See
+`LICENSES/GPL-2.0-or-later.txt`. The GRUB image and the Plymouth theme ship
+inside their roles; the optional wallpaper and mark set stays in
+`assets/branding/` in the source archive (`galaxy.yml` excludes `assets/`) and
+no role installs it.
 
 The Plymouth theme in `roles/plymouth/files/theme/` -- script and images -- is
 distributed under `GPL-2.0-or-later`. Its script derives from Debian's
 `softwaves` theme; its upstream copyright is 2009 Canonical Ltd.; 2010-2016
-Aurélien Couderc; 2014-2016 Juliette Taka; Alberto Milone. The wallpaper in
-`assets/branding/` is not installed by any role.
+Aurélien Couderc; 2014-2016 Juliette Taka; Alberto Milone.
+
+## Names and marks
+
+BitCrafts and Verdant Signal, with the associated logos and visual marks,
+identify the project and its owner. Server Edition, Workstation Edition and
+Container are descriptive product names used under the BitCrafts brand, not
+trademarks claimed on their own, and no trademark registration is claimed. The
+copyright licences grant permission over the code and documentation only; they
+grant no right to use the distinctive names or visual marks as the identity of
+a fork or derived product, to suggest endorsement, or to reproduce the project's
+brand. See `TRADEMARK.md`.
 
 ## Ansible and Debian
 
