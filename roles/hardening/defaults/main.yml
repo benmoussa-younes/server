@@ -218,6 +218,9 @@ hardening_grub_default: /etc/default/grub
 # Debian's menu generator. It appends " GNU/Linux" to every title built from
 # `GRUB_DISTRIBUTOR`; the product's menu is its brand, not a distribution label.
 hardening_grub_script: /etc/grub.d/10_linux
+hardening_grub_password: ""
+hardening_grub_superuser: root
+hardening_grub_password_script: /etc/grub.d/01-password
 hardening_kernel_cmdline:
   - "panic={{ hardening_panic_seconds }}"
   - "panic_print={{ hardening_panic_print }}"

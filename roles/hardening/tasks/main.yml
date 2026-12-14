@@ -546,6 +546,45 @@
     replace: 'OS="${GRUB_DISTRIBUTOR}"'
   notify: Update grub
 
+- name: The declared GRUB password hash is computed
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    argv:
+      - /usr/bin/python3
+      - -c
+      - |
+        import hashlib
+        import sys
+        value = sys.stdin.buffer.read()
+        salt = hashlib.sha512(("grub-pbkdf2:" + sys.argv[1]).encode()).digest()
+        derived = hashlib.pbkdf2_hmac("sha512", value, salt, 10000, 64)
+        print("grub.pbkdf2.sha512.10000." + salt.hex().upper() + "." + derived.hex().upper())
+      - "{{ inventory_hostname }}"
+    stdin: "{{ hardening_grub_password }}"
+    stdin_add_newline: false
+  register: hardening_grub_password_hash
+  changed_when: false
+  check_mode: false
+  no_log: true
+  when: hardening_grub_password | length > 0
+
+- name: The GRUB password is declared
+  ansible.builtin.template:
+    src: 01-password.j2
+    dest: "{{ hardening_grub_password_script }}"
+    owner: root
+    group: root
+    mode: "0700"
+  notify: Update grub
+  when: hardening_grub_password | length > 0
+
+- name: The boot menu entries are unrestricted for booting
+  ansible.builtin.replace:
+    path: "{{ hardening_grub_script }}"
+    regexp: "(menuentry_id_option '[^']+') \\{"
+    replace: '\1 --unrestricted {'
+  notify: Update grub
+  when: hardening_grub_password | length > 0
+
 - name: The boot menu is regenerated before it is read back
   # Both declarations above notify the same handler; flushing here makes
   # `update-grub` read the final `/etc/default/grub` and the patched script.
@@ -574,6 +613,64 @@
       {{ hardening_grub_script }}` and `grep -n GNU/Linux
       /boot/grub/grub.cfg`.
   when: not ansible_check_mode
+
+- name: The boot menu password is read back
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    argv:
+      - grep
+      - -c
+      - -E
+      - '^(set superusers=|password_pbkdf2 [^ ]+ grub\.pbkdf2\.sha512\.)'
+      - /boot/grub/grub.cfg
+  register: hardening_grub_password_read
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - not ansible_check_mode
+    - hardening_grub_password | length > 0
+
+- name: The boot menu carries the superuser and its password
+  ansible.builtin.assert:
+    that:
+      - (hardening_grub_password_read.rc | default(2) | int) in [0, 1]
+      - hardening_grub_password_read.stdout | default('') | trim | int >= 2
+    fail_msg: >-
+      {{ inventory_hostname }}: /boot/grub/grub.cfg does not carry both
+      `set superusers=` and a `password_pbkdf2` GRUB hash; read
+      `grep -nE 'superusers|password_pbkdf2' /boot/grub/grub.cfg`.
+  when:
+    - not ansible_check_mode
+    - hardening_grub_password | length > 0
+
+- name: The unrestricted boot entries are read back
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    argv:
+      - grep
+      - -c
+      - --
+      - --unrestricted
+      - /boot/grub/grub.cfg
+  register: hardening_grub_unrestricted
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - not ansible_check_mode
+    - hardening_grub_password | length > 0
+
+- name: The boot menu boots entries without asking the password
+  ansible.builtin.assert:
+    that:
+      - (hardening_grub_unrestricted.rc | default(2) | int) in [0, 1]
+      - hardening_grub_unrestricted.stdout | default('') | trim | int > 0
+    fail_msg: >-
+      {{ inventory_hostname }}: /boot/grub/grub.cfg has no `--unrestricted`
+      entry; the replace in {{ hardening_grub_script }} did not apply or
+      `update-grub` did not run.
+  when:
+    - not ansible_check_mode
+    - hardening_grub_password | length > 0
 
 # Mount hardening: /tmp and /dev/shm are world-writable, so nothing there may
 # be executed.
