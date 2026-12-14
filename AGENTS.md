@@ -61,7 +61,8 @@ the log path, which holds the PASS and FAIL detail.
 - The collection is `benmoussa.server`; `VERSION` is the single source of the
   version.
 - The product code is `AGPL-3.0-or-later`; the documentation is
-  `CC-BY-SA-4.0`.
+  `CC-BY-SA-4.0`; the default visuals are `LicenseRef-Proprietary`; the Plymouth
+  theme is `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
   tarball, the source tarball and `SHA256SUMS`.
 - `roles/README.md` is the role catalog; `playbooks/base.yml` is the desired
