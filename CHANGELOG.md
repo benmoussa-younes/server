@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs`: `PRESENTATION.md` presents the project; the README carries measured
+  compliance badges and a per-host table from the 2026-12-14 reference-server
+  audit, scoped to those hosts.
 - `branding`: the default visual set uses the Verdant Signal flat marks and the
   dark wave background; the GRUB image and the Plymouth theme images carry them,
   Plymouth keeps the default mark, the default visuals are

@@ -3,6 +3,17 @@
 [![Release](https://img.shields.io/badge/release-0.5.0-blue)](https://github.com/benmoussa-younes/server/releases/tag/v0.5.0)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/server/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/server/actions/workflows/ci.yml)
+[![CIS Debian 13 L1](https://img.shields.io/badge/CIS%20Debian%2013%20L1-99.99%25%20measured-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![ANSSI-BP-028 enhanced](https://img.shields.io/badge/ANSSI--BP--028%20enhanced-100%25%20measured-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![Lynis](https://img.shields.io/badge/Lynis-85%2F100-blue)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![OpenSCAP](https://img.shields.io/badge/OpenSCAP-0%20true%20positives-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![debsecan](https://img.shields.io/badge/debsecan-0%20patched%20CVEs%20pending-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![auditd](https://img.shields.io/badge/auditd-immutable%2C%2049%20rules-blue)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![AppArmor](https://img.shields.io/badge/AppArmor-active-blue)](https://github.com/benmoussa-younes/server#measured-compliance)
+
+The compliance badges are measurements of the maintainer's reference servers
+(Debian 13 trixie, 2026-12-14), not a certification: see
+[Measured compliance](https://github.com/benmoussa-younes/server#measured-compliance).
 
 Ansible roles that turn a freshly installed **Debian** machine into a
 hardened, identified, systemd-native **base server**: accounts, identity, the
@@ -16,6 +27,9 @@ still runs NetworkManager is refused rather than converted. It is the base of
 the Server/Workstation/Container family, shipped as the collection
 `benmoussa.server`.
 
+A longer presentation — the problem, the architecture, the measured results
+and the limits — is in [`PRESENTATION.md`](PRESENTATION.md).
+
 ## What it does
 
 - **One account, one identity**: the human account with its groups and its
@@ -26,11 +40,14 @@ the Server/Workstation/Container family, shipped as the collection
   interface is refused: a server is wired.
 - **A security baseline**: nftables input default-deny with a failsafe that
   survives a broken rule file, sshd hardened, a password and lockout policy,
-  sysctl/module/auditd/resource-limit hardening, and a system-wide OpenSSL and
-  SSH algorithm policy.
+  `su` restricted to an empty group, sysctl/module/auditd/resource-limit
+  hardening with an immutable audit ruleset, an optional GRUB password, and a
+  system-wide OpenSSL and SSH algorithm policy.
 - **A restic backup in place**: a local encrypted repository, its timer and its
-  weekly check, plus a SHA-256 baseline of the files the product writes outside
-  a package.
+  weekly check, plus a restore proof of one file after the first snapshot.
+- **Integrity, checked daily**: a SHA-256 baseline of the files the product
+  writes outside a package, read by the audit, and a daily AIDE check over the
+  same paths.
 - **A branded boot**: the console splash and the image behind the GRUB menu,
   both carrying the product's mark and name.
 - **A read-only audit playbook** that measures the declared state and writes one
@@ -140,19 +157,19 @@ ansible-playbook -i inventories/acme/hosts.yml benmoussa.server.audit \
 | `accounts` | The one human account, its groups and its password lifetime. No root-equivalent automation account. |
 | `identity` | The product name on os-release, issue, issue.net and the login banner; a real machine identity. |
 | `journald` | The journal's size and retention. |
-| `keyboard` | The console keyboard, its GRUB copy and the console font. |
+| `keyboard` | The console keyboard and font, and the same keymap compiled for GRUB, both read back from `/boot/grub/grub.cfg`. |
 | `shell` | The login shell: umask, history, locale, editor, pager and the login dashboard. |
-| `hardening` | sysctls (including `kernel.unprivileged_userns_clone`, declared by `hardening_unprivileged_userns_clone`: 0 by default, 1 on a host that runs rootless containers; and `kernel.perf_event_paranoid`, declared by `hardening_perf_event_paranoid`: 3 by default, 1 on a host that samples with `perf`), module lists, auditd rules, resource limits, the kernel command line and the boot title. |
+| `hardening` | sysctls (including `kernel.unprivileged_userns_clone`, declared by `hardening_unprivileged_userns_clone`: 0 by default, 1 on a host that runs rootless containers; and `kernel.perf_event_paranoid`, declared by `hardening_perf_event_paranoid`: 3 by default, 1 on a host that samples with `perf`), module lists, auditd rules loaded immutable (`-e 2`), resource limits, the kernel command line, an optional GRUB password (`hardening_grub_password`) and the boot title. |
 | `plymouth` | The boot splash: the shared Workstation/Server theme, this product's mark and name, compiled into the initramfs. |
 | `branding` | The boot menu's image and the `GRUB_BACKGROUND` key that points at it. |
 | `performance` | The declared VM, I/O and TCP tuning, THP and the CPU governor. |
 | `network` | The wired link, owned by `systemd-networkd`. A wireless interface is refused. |
 | `resolver` | The stub resolver, fed by the link or by a declared resolver. |
 | `time` | One owner of the clock and the declared time zone. |
-| `security` | nftables input default-deny with a failsafe, sshd and the password policy. |
+| `security` | nftables input default-deny with a failsafe, sshd, the password and lockout policy, `su` restricted to an empty group and the sudo log file. |
 | `crypto` | The SSH algorithm lists and the system-wide OpenSSL policy. |
-| `backup` | A local encrypted restic repository, its timer and its weekly check. |
-| `integrity` | A SHA-256 baseline of the files the product writes outside a package. |
+| `backup` | A local encrypted restic repository, its timer, its weekly check and a restore proof. |
+| `integrity` | A SHA-256 baseline of the files the product writes outside a package, and a daily AIDE check over the same paths. |
 | `audit` | Read-only: measures the declared state and writes one JSON report. Not part of `playbooks/site.yml`. |
 
 `roles/README.md` is the catalog with the key variables. A role carries no
@@ -182,11 +199,30 @@ images included, is `GPL-2.0-or-later`.
 - A change that touches the link, the firewall or the accounts is not proved by
   `--check`: keep a console path.
 - The `audit` playbook measures the declared state after the converge.
-- The maintainer's reference servers (Debian 13 trixie, 2026-12-14) measured
-  99.99 % of CIS Debian 13 level 1 checks and 100 % of ANSSI-BP-028 enhanced,
-  zero OpenSCAP true positives, zero pending patched CVEs (`debsecan`), Lynis
-  85/100, `auditd` active and immutable (49 rules) and AppArmor active. These
-  figures describe those converged hosts, not every deployment.
+
+## Measured compliance
+
+The figures below were measured on 2026-12-14 on the maintainer's two reference
+servers (Debian 13 trixie), after a converge of this collection and the
+maintainer's site playbooks, with OpenSCAP/OVAL on the pinned SSG 0.1.82
+datastream, Lynis 3.1.4 and `debsecan`. They describe those hosts, not every
+deployment, and they are measurements, not a certification.
+
+| Measure | server-01 | server-02 |
+|---|---|---|
+| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % (305 pass) | 99.99 % (303 pass) |
+| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % (198 pass) | 100 % (197 pass) |
+| OpenSCAP true positives | 0 | 0 |
+| Patched CVEs pending (`debsecan`) | 0 | 0 |
+| Lynis | 85/100 | 85/100 |
+| `auditd` | active, immutable, 49 rules | active, immutable, 49 rules |
+| AppArmor | active | active |
+
+An OpenSCAP rule that did not pass is classified as a false positive, an
+accepted deviation or an audit limit, with its reason in the site audit
+report. The collection's own `audit` playbook measures the declared state of
+any converged host in its own JSON report; the OpenSCAP, Lynis and `debsecan`
+scanners are not part of the collection.
 
 ## Project status
 
