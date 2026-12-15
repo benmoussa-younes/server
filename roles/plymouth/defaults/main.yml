@@ -2,11 +2,9 @@
 # The boot splash.
 #
 # A server boots to a console, and the screen between GRUB and the login prompt
-# belongs to the product. The theme ships INSIDE the role (`files/theme`):
-# `galaxy.yml` keeps `assets/` out of the collection -- the wallpaper payload
-# stays in the source archive -- so a theme read from there would be missing the
-# moment the collection is consumed. Measured on server-01 and server-02,
-# 2026-11-21: the role failed on the controller path before this moved.
+# belongs to the product. The theme ships INSIDE the role (`files/theme`) so it
+# stays with the collection. Measured on server-01 and server-02, 2026-11-21:
+# the role failed on the controller path before this moved.
 
 # The theme compiled into the initramfs and started by `plymouthd`.
 plymouth_theme_name: server

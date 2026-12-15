@@ -1,8 +1,8 @@
 # Server Edition — project presentation
 
-Server Edition is the Ansible collection `benmoussa.server`, version 0.5.0: a
-set of roles that turns a freshly installed Debian 13 machine into a hardened,
-identified, systemd-native **base server**. This page presents the problem it
+Server Edition is the Ansible collection `benmoussa.server`: a set of roles that
+turns a freshly installed Debian 13 machine into a hardened, identified,
+systemd-native **base server**. This page presents the problem it
 solves, how it is built, what was measured on the maintainer's reference
 servers, how to use it and what it does not do. The day-to-day reference is the
 [README](README.md).
@@ -25,8 +25,8 @@ result is a machine whose real state nobody can state without inspecting it.
 Server Edition turns the base machine into a declared state:
 
 - **One role per concern.** Each role owns one concern of the machine and
-  declares its variables in `meta/argument_specs.yml`; `playbooks/site.yml`
-  runs them in order.
+  declares its variables in `meta/argument_specs.yml`; `playbooks/base.yml`,
+  imported by `playbooks/site.yml`, runs them in order.
 - **Read back, not assumed.** A role that writes a value asserts that the
   running system took it, through `sshd -T`, `sysctl`, `auditctl` or
   `/boot/grub/grub.cfg`. Writing a file is not proof.
@@ -38,9 +38,10 @@ Server Edition turns the base machine into a declared state:
   state and writes one JSON report. It never changes the host.
 
 The product also refuses what it does not configure: a release other than
-Debian 13, a host that still runs NetworkManager, a wireless interface and a
-root-equivalent automation account. Every account escalates with a password;
-none holds `NOPASSWD`.
+Debian 13, a host that still runs NetworkManager and a wireless interface. It
+creates no root-equivalent automation account: the managed human account
+escalates with a password, no managed account holds `NOPASSWD`, and the audit
+reports an undeclared `NOPASSWD` drop-in.
 
 ## Architecture
 
@@ -98,8 +99,8 @@ How to read these figures:
 
 ## Usage
 
-1. Install the collection from the release tarball:
-   `ansible-galaxy collection install benmoussa-server-0.5.0.tar.gz -p ./collections`,
+1. Install the collection from the release assets:
+   `ansible-galaxy collection install benmoussa-server-*.tar.gz -p ./collections`,
    after verifying `SHA256SUMS` with `sha256sum -c SHA256SUMS`.
 2. Write the site inventory from `inventories/example/` in the source archive.
    It uses TEST-NET-1 values only; the backup password comes from the site
@@ -128,7 +129,7 @@ Keep a console path for the first run: the link moves only in
 - A target running Debian 13 (trixie), amd64; an unknown release is refused.
 - `ansible-core` 2.19 or later on the controller, with SSH access to the
   target.
-- A privilege-escalation password: no account of the product holds `NOPASSWD`.
+- A privilege-escalation password: no managed account holds `NOPASSWD`.
 - The target's host key in the controller's `known_hosts`.
 
 ## Limits
@@ -158,7 +159,7 @@ Keep a console path for the first run: the link moves only in
 |---|---|---|
 | Product code | `AGPL-3.0-or-later` | roles, playbooks, repository tooling |
 | Documentation | `CC-BY-SA-4.0` | `README.md`, this file, every `.md` |
-| Default visuals | `GPL-2.0-or-later` | `assets/branding/`, `roles/branding/files/` |
+| GRUB image | `GPL-2.0-or-later` | `roles/branding/files/` |
 | Plymouth theme | `GPL-2.0-or-later` | `roles/plymouth/files/theme/` |
 
 `LICENSE` is the AGPL text, `LICENSES/` holds every licence text, `NOTICE`
@@ -170,9 +171,8 @@ map.
 
 ## Project status
 
-- The current version is 0.5.0 (2026-12-14); the first release was 0.1.0
-  (2026-11-19). Security fixes are considered on a best-effort basis for the
-  0.5.x tree.
+- Security fixes are considered on a best-effort basis for the current release
+  line.
 - A release is a signed tag `v<version>` with three assets: the collection
   tarball, the source tarball and `SHA256SUMS`.
 - A change lands on `main` only when `tools/scripts/binaries/gate.scs` prints

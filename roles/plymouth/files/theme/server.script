@@ -31,9 +31,6 @@
 
 
 #------------------------------- Constants -----------------------------------------
-NB_ROTATION_STEPS = 70;
-NB_REFRESHS_BETWEEN_ANIMS = 3;
-
 # Initial position of the center of the logo in % of background
 DEBIAN_POS_PCT.y = 0.65; # Debian image position in % of screen height
 DEBIAN_HEIGHT_PCT = 0.07; # Debian image height in % of smallest screen dimension
@@ -44,16 +41,6 @@ LOGO_SIZE_PCT = 0.18; # Debian swirl image size in % of smallest screen dimensio
 #------------------------------- Globals -------------------------------------------
 # are we currently prompting for a password?
 prompt_active = 0;
-
-# Globals to share progress time / percent with intersted functions
-progress_time = 0;
-progress_pct = 0;
-
-# Variables for glow rotation animation
-anim_start_time = NULL;
-anim_status = "stopped";
-refresh_iter = 0;
-anim_iter = 0;
 
 #-----------------------------Text-image functions----------------------------
 
@@ -179,9 +166,9 @@ debian_sprite.SetPosition(window_max.width / 2 - debian.GetWidth() / 2,
                           -90);
 
 #------------------------------- Logo ----------------------------------------------
-# One logo: the emerald badge in `logo_circle.png`, and it is the sprite that
-# rotates. `logo.png` was a second, static white W behind it; the two read as a
-# frozen W under a turning one, so the static duplicate is gone.
+# One logo: the emerald badge in `logo_circle.png`, drawn static. `logo.png`
+# was a second, static white W behind it; the two read as a frozen W under a
+# turning one, so the static duplicate is gone.
 logo_glow = Image("logo_circle.png");
 logo_glow_scale_factor = logo_size / logo_glow.GetWidth();
 logo_glow[0] = logo_glow.Scale(logo_glow.GetWidth()  * logo_glow_scale_factor,
@@ -303,11 +290,6 @@ top_of_the_text = TextYOffset();
 #-------------------------------Progress Indicator-----------------------------
 # Implement in boot progress callback
 fun animate_progress_indicator (time, progress) {
-    progress_time = time;
-    progress_pct = progress;
-
-    #Debug ("mode = " + Plymouth.GetMode() + ", progress_time = " + progress_time + ", progress_pct  = " + progress_pct);
-
 }
 
 
@@ -987,38 +969,6 @@ Plymouth.SetUpdateStatusFunction (update_status_callback);
 #
 #Plymouth.SetDisplayQuestionFunction (display_question_callback); 
 
-fun rotate_img(source_img, current_step, nb_steps) {
-    angle = Math.Sin(current_step / nb_steps * Math.Pi / 2) * 2 * Math.Pi;
-    #debug_sin = Math.Sin(current_step / nb_steps * Math.Pi / 2);
-    #DebugMedium("Sin = " + debug_sin);
-    rotated_img = source_img.Rotate(angle);
-    return rotated_img;
-}
-
-fun update_glow_anim () {
-    if (global.anim_start_time != global.progress_time && global.anim_status != "running") {
-        global.anim_start_time = global.progress_time;
-        global.anim_iter = 0;
-        global.anim_status = "running";
-    }
-
-    if (global.anim_status == "running") {
-        iter_img = global.logo_glow[global.anim_iter];
-        if (iter_img == NULL) {
-            # Generate rotated image for the glow around the logo on demand.
-            #DebugMedium("Generating rotated image for index " + global.anim_iter);
-            iter_img = rotate_img(logo_glow[0], global.anim_iter, NB_ROTATION_STEPS);
-            global.logo_glow[global.anim_iter] = iter_img;
-        }
-        global.logo_glow_sprite.SetImage(iter_img);
-        global.anim_iter++;
-
-        if (global.anim_iter >= NB_ROTATION_STEPS) {
-            global.anim_status = "stopped";
-        }
-    }
-}
-
 #-----------------------------------------Refresh stuff --------------------------------
 #
 # Calling Plymouth.SetRefreshFunction with a function will set that function to be
@@ -1029,12 +979,6 @@ fun update_glow_anim () {
 #
 fun refresh_callback ()
 {
-    global.refresh_iter++;
-    if (global.refresh_iter == NB_REFRESHS_BETWEEN_ANIMS) {
-        global.refresh_iter = 0;
-        update_glow_anim();
-    }
-    #DebugBottom ("refresh_iter=" + refresh_iter + "; anim_status=" + anim_status + "; anim_start_time=" + anim_start_time + "; anim_iter=" + anim_iter);
 }
 Plymouth.SetRefreshFunction (refresh_callback);
 

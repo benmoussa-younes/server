@@ -18,13 +18,11 @@ Licensed under Creative Commons Attribution-ShareAlike 4.0 International
 
 ## The visuals
 
-The default visual set -- the wallpaper, mark, GRUB image and SVG sources --
-and the product's Plymouth theme images are Copyright 2026 Younes BENMOUSSA
-and distributed under `GPL-2.0-or-later`. See
-`LICENSES/GPL-2.0-or-later.txt`. The GRUB image and the Plymouth theme ship
-inside their roles; the optional wallpaper and mark set stays in
-`assets/branding/` in the source archive (`galaxy.yml` excludes `assets/`) and
-no role installs it.
+The product's GRUB image and its SVG source in `roles/branding/files/`, and the
+product's Plymouth theme images in `roles/plymouth/files/theme/`, are Copyright
+2026 Younes BENMOUSSA and distributed under `GPL-2.0-or-later`. See
+`LICENSES/GPL-2.0-or-later.txt`. They ship inside their roles and are installed
+by `branding` and `plymouth`.
 
 The Plymouth theme in `roles/plymouth/files/theme/` -- script and images -- is
 distributed under `GPL-2.0-or-later`. Its script derives from Debian's
