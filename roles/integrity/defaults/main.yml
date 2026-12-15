@@ -17,6 +17,7 @@ integrity_paths:
   - { path: "{{ hardening_limits_file }}" }
   - { path: "{{ hardening_system_limits_file }}" }
   - { path: "{{ hardening_tmp_mount_dropin }}", optional: true }
+  - { path: "{{ hardening_smartd_unit_dropin }}" }
   - { path: "{{ hardening_reboot_check_script }}" }
   - { path: /etc/systemd/system/server-reboot-check.service }
   - { path: /etc/systemd/system/server-reboot-check.timer }

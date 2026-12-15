@@ -1,6 +1,6 @@
 # Contributing
 
-Server Edition is a set of Ansible roles that turn a Debian install into a
+Server Edition is a set of Ansible roles that turn a Debian 13 install into a
 hardened base machine. A change is accepted when it keeps that promise and
 passes the gate.
 
@@ -43,8 +43,8 @@ with the licences when you redistribute or modify the code.
 
 ## The gate
 
-The gate commands need the `scripts` 0.3.0 interpreter; the CI workflow shows
-the pinned download and its SHA-256 check. Run from the repository root; a
+The gate commands need the `scripts` interpreter; CI pins `0.3.0` and shows the
+download and its SHA-256 check. Run from the repository root; a
 change is not done until this passes:
 
 ```sh
@@ -55,9 +55,11 @@ scripts check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs
 ```
 
-The gate also builds the collection and inspects the archive, so a file that
-should not ship fails before the tag. CI runs the same linters plus
-`ansible-test sanity` and `ansible-playbook --syntax-check`.
+The gate's `archive` check compares the tracked tree against `galaxy.yml`'s
+`build_ignore`, and the release script builds the collection and
+`verify-release.scs` inspects the archives, so a file that should not ship fails
+before the tag. CI runs the same linters plus `ansible-test sanity` and
+`ansible-playbook --syntax-check`.
 
 A change that touches the link, the firewall or the accounts is **not** proven
 by `--check`. Say what was measured, on which machine, and keep a console path.

@@ -5,8 +5,8 @@ identified, systemd-native base server, shipped as the collection
 `benmoussa.server`. The product is the base machine; a service belongs to the
 site that declares it.
 
-Gate profile: ansible + identity + audit. The `gate` skill names the profile's
-mandatory checks.
+Gate profile: ansible + identity + audit. The command
+`scripts run tools/scripts/binaries/gate.scs --list` lists the checks.
 
 ## Build and test
 
@@ -30,7 +30,7 @@ binary and refuses a shebang program such as `ansible-playbook`, `ansible-lint`,
 
 The gate is `tools/scripts/binaries/gate.scs`, built from the `ansible`
 reference (`workstation` at `5c4779b`) and its `modules/gate-*.scs` layout. It
-runs tree, secrets, role contracts, `identity`, `audit`, the ship set, the
+runs tree, secrets, role contracts, `identity`, `audit`, the archive check, the
 licence texts and `shellcheck` when the tree ships shell; `self` proves the
 contract. `all` is the default, one name runs one check, and `--list` and
 `--help` exit 0.

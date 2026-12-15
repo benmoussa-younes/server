@@ -5,9 +5,8 @@
 # wallpaper and the GDM logo the workstation product installs have nothing to
 # draw on; the boot menu and the Plymouth splash are the screens a server shows.
 #
-# The PNG ships inside the role (`files/`): `galaxy.yml` keeps `assets/` out of
-# the collection, so an image read from there would be missing the moment the
-# collection is consumed -- the Plymouth theme taught that on 2026-11-21.
+# The PNG ships inside the role (`files/`) so it stays with the collection --
+# the Plymouth theme taught that on 2026-11-21.
 #
 # `/etc/default/grub` belongs to `hardening` too. This role ensures ONE key
 # (`GRUB_BACKGROUND`) and never rewrites the file.

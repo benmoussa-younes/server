@@ -1,21 +1,21 @@
 # Server Edition
 
-[![Release](https://img.shields.io/badge/release-0.5.0-blue)](https://github.com/benmoussa-younes/server/releases/tag/v0.5.0)
+[![Release](https://img.shields.io/github/v/release/benmoussa-younes/server)](https://github.com/benmoussa-younes/server/releases/latest)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/server/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/server/actions/workflows/ci.yml)
-[![CIS Debian 13 L1](https://img.shields.io/badge/CIS%20Debian%2013%20L1-99.99%25%20measured-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
-[![ANSSI-BP-028 enhanced](https://img.shields.io/badge/ANSSI--BP--028%20enhanced-100%25%20measured-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
-[![Lynis](https://img.shields.io/badge/Lynis-85%2F100-blue)](https://github.com/benmoussa-younes/server#measured-compliance)
-[![OpenSCAP](https://img.shields.io/badge/OpenSCAP-0%20true%20positives-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
-[![debsecan](https://img.shields.io/badge/debsecan-0%20patched%20CVEs%20pending-brightgreen)](https://github.com/benmoussa-younes/server#measured-compliance)
-[![auditd](https://img.shields.io/badge/auditd-immutable%2C%2049%20rules-blue)](https://github.com/benmoussa-younes/server#measured-compliance)
-[![AppArmor](https://img.shields.io/badge/AppArmor-active-blue)](https://github.com/benmoussa-younes/server#measured-compliance)
+[![CIS Debian 13 L1](https://img.shields.io/badge/CIS%20Debian%2013%20L1-99.99%25%20measured-brightgreen)](PRESENTATION.md#security-and-compliance-results)
+[![ANSSI-BP-028 enhanced](https://img.shields.io/badge/ANSSI--BP--028%20enhanced-100%25%20measured-brightgreen)](PRESENTATION.md#security-and-compliance-results)
+[![Lynis](https://img.shields.io/badge/Lynis-85%2F100-blue)](PRESENTATION.md#security-and-compliance-results)
+[![OpenSCAP](https://img.shields.io/badge/OpenSCAP-0%20true%20positives-brightgreen)](PRESENTATION.md#security-and-compliance-results)
+[![debsecan](https://img.shields.io/badge/debsecan-0%20patched%20CVEs%20pending-brightgreen)](PRESENTATION.md#security-and-compliance-results)
+[![auditd](https://img.shields.io/badge/auditd-immutable%2C%2049%20rules-blue)](PRESENTATION.md#security-and-compliance-results)
+[![AppArmor](https://img.shields.io/badge/AppArmor-active-blue)](PRESENTATION.md#security-and-compliance-results)
 
-The compliance badges are measurements of the maintainer's reference servers
-(Debian 13 trixie, 2026-12-14), not a certification: see
-[Measured compliance](https://github.com/benmoussa-younes/server#measured-compliance).
+The compliance badges are measurements of the maintainer's reference servers,
+not a certification: see
+[Security and compliance results](PRESENTATION.md#security-and-compliance-results).
 
-Ansible roles that turn a freshly installed **Debian** machine into a
+Ansible roles that turn a freshly installed **Debian 13** machine into a
 hardened, identified, systemd-native **base server**: accounts, identity, the
 link under `systemd-networkd`, the resolver under `systemd-resolved`, time, the
 firewall, hardening, the cryptographic policy and a local encrypted backup.
@@ -44,7 +44,7 @@ and the limits — is in [`PRESENTATION.md`](PRESENTATION.md).
   hardening with an immutable audit ruleset, an optional GRUB password, and a
   system-wide OpenSSL and SSH algorithm policy.
 - **A restic backup in place**: a local encrypted repository, its timer and its
-  weekly check, plus a restore proof of one file after the first snapshot.
+  weekly check, plus a restore proof of one file from the latest snapshot.
 - **Integrity, checked daily**: a SHA-256 baseline of the files the product
   writes outside a package, read by the audit, and a daily AIDE check over the
   same paths.
@@ -61,7 +61,7 @@ and the limits — is in [`PRESENTATION.md`](PRESENTATION.md).
   identity distribution table; an unknown release is refused;
 - `ansible-core` **2.19 or later** on the controller, with SSH access to the
   target;
-- a privilege-escalation password: no account of the product holds `NOPASSWD`;
+- a privilege-escalation password: no managed account holds `NOPASSWD`;
 - the target's host key in the controller's `known_hosts`.
 
 Only `ansible.builtin` is used. `requirements.yml` declares no external
@@ -69,27 +69,26 @@ collection.
 
 ## Install the collection
 
-From the release tarball:
+From the release assets, install the collection tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-server-0.5.0.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-server-*.tar.gz -p ./collections
 ```
 
-The release also carries `server-0.5.0-src.tar.gz` (the source tree with the
-example inventory and the repository tooling) and `SHA256SUMS`. Verify the
-checksums before installing:
+The release also carries the source tarball `server-*-src.tar.gz` (the source
+tree with the example inventory and the repository tooling) and `SHA256SUMS`.
+Verify the checksums before installing:
 
 ```sh
 sha256sum -c SHA256SUMS
 ```
 
-The collection carries the roles, the playbooks, `meta/` and the licence texts.
-It does not carry an inventory: the site owns its inventory and its vault. The
-visuals the product applies (the Plymouth theme, the boot-menu image) ship inside
-their roles under `GPL-2.0-or-later`; the optional Verdant Signal set of
-`assets/` (wallpaper, mark, SVG sources) stays in the source archive. The source
-archive carries `inventories/example/`, which documents the site-facing
-variables with TEST-NET-1 values only.
+The collection carries the roles, the playbooks, `meta/`, `README.md`,
+`CHANGELOG.md`, `NOTICE`, `REUSE.toml` and the licence texts. It does not carry
+an inventory: the site owns its inventory and its vault. The visuals the product
+applies (the Plymouth theme and the boot-menu image) ship inside their roles
+under `GPL-2.0-or-later`. The source archive carries `inventories/example/`, an
+example inventory whose addresses use TEST-NET-1 values only.
 
 ## Usage
 
@@ -154,15 +153,15 @@ ansible-playbook -i inventories/acme/hosts.yml benmoussa.server.audit \
 | Role | Concern |
 |---|---|
 | `common` | The Debian package baseline, the shared directories and periodic security upgrades. No MTA. |
-| `accounts` | The one human account, its groups and its password lifetime. No root-equivalent automation account. |
-| `identity` | The product name on os-release, issue, issue.net and the login banner; a real machine identity. |
+| `accounts` | The one human account, its groups and its password lifetime. No automation account and no `NOPASSWD` grant is created. |
+| `identity` | The product name on os-release, issue, issue.net and the login banner; a valid local machine identity. |
 | `journald` | The journal's size and retention. |
-| `keyboard` | The console keyboard and font, and the same keymap compiled for GRUB, both read back from `/boot/grub/grub.cfg`. |
+| `keyboard` | The console keyboard and font; the same keymap compiled for GRUB and read back from `/boot/grub/grub.cfg`. |
 | `shell` | The login shell: umask, history, locale, editor, pager and the login dashboard. |
 | `hardening` | sysctls (including `kernel.unprivileged_userns_clone`, declared by `hardening_unprivileged_userns_clone`: 0 by default, 1 on a host that runs rootless containers; and `kernel.perf_event_paranoid`, declared by `hardening_perf_event_paranoid`: 3 by default, 1 on a host that samples with `perf`), module lists, auditd rules loaded immutable (`-e 2`), resource limits, the kernel command line, an optional GRUB password (`hardening_grub_password`) and the boot title. |
-| `plymouth` | The boot splash: the shared Workstation/Server theme, this product's mark and name, compiled into the initramfs. |
+| `plymouth` | The boot splash: the Workstation Edition (softwaves) theme, this product's mark and name, compiled into the initramfs. |
 | `branding` | The boot menu's image and the `GRUB_BACKGROUND` key that points at it. |
-| `performance` | The declared VM, I/O and TCP tuning, THP and the CPU governor. |
+| `performance` | The declared VM, I/O and TCP tuning, THP, CPU governor and D-Bus provider. |
 | `network` | The wired link, owned by `systemd-networkd`. A wireless interface is refused. |
 | `resolver` | The stub resolver, fed by the link or by a declared resolver. |
 | `time` | One owner of the clock and the declared time zone. |
@@ -182,14 +181,9 @@ The displayed name is `Server Edition`; a site overrides `identity_name` (and
 the URL variables the `identity` role reads). The boot is branded too: `plymouth`
 installs the splash the two editions share — the Workstation Edition theme with
 this product's square-rounded mark and `Server Edition` under it — and
-`branding` puts the product's image behind the GRUB menu. Both files ship inside
-their roles under `GPL-2.0-or-later`.
-
-The source archive keeps the optional visual set under `GPL-2.0-or-later`
-(`assets/branding/`): a wallpaper, the mark and the SVG sources. No role installs
-those: a site that wants them copies them, or declares its own files from its own
-path and keeps its own licence for them. The names and visual marks are project
-brand identifiers: see [`TRADEMARK.md`](TRADEMARK.md).
+`branding` puts the product's image behind the GRUB menu. Both ship inside their
+roles under `GPL-2.0-or-later`. The names and visual marks are project brand
+identifiers: see [`TRADEMARK.md`](TRADEMARK.md).
 
 ## Verify a run
 
@@ -199,42 +193,21 @@ brand identifiers: see [`TRADEMARK.md`](TRADEMARK.md).
   `--check`: keep a console path.
 - The `audit` playbook measures the declared state after the converge.
 
-## Measured compliance
+## Compliance
 
-The figures below were measured on 2026-12-14 on the maintainer's two reference
-servers (Debian 13 trixie), after a converge of this collection and the
-maintainer's site playbooks, with OpenSCAP/OVAL on the pinned SSG 0.1.82
-datastream, Lynis 3.1.4 and `debsecan`. They describe those hosts, not every
-deployment, and they are measurements, not a certification.
-
-| Measure | server-01 | server-02 |
-|---|---|---|
-| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % score (305 pass) | 99.99 % score (303 pass) |
-| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % score (198 pass) | 100 % score (197 pass) |
-| OpenSCAP true positives | 0 | 0 |
-| Patched CVEs pending (`debsecan`) | 0 | 0 |
-| Lynis | 85/100 | 85/100 |
-| `auditd` | active, immutable, 49 rules | active, immutable, 49 rules |
-| AppArmor | active | active |
-
-The percentages are OpenSCAP's weighted score, not a pass-to-total ratio; the
-parenthesised count is the number of passing rules. At measurement time the
-running kernel of both reference servers had not yet taken every declared
-kernel argument; a reboot was pending.
-
-An OpenSCAP rule that did not pass is classified as a false positive, an
-accepted deviation or an audit limit, with its reason in the site audit
-report. The collection's own `audit` playbook measures the declared state of
-any converged host in its own JSON report; the OpenSCAP, Lynis and `debsecan`
+The maintainer's reference servers and the way their measured results are
+scoped are described in
+[Security and compliance results](PRESENTATION.md#security-and-compliance-results).
+The collection's own `audit` playbook measures the declared state of any
+converged host in its own JSON report; the OpenSCAP, Lynis and `debsecan`
 scanners are not part of the collection.
 
 ## Project status
 
-`0.5.0` is the current release (the first was `0.1.0`). Debian amd64 is the only
-supported base; a newer Debian release is added when the product declares it.
-The product is maintained by one author; there is no support contract, service
-level or warranty, express or implied (see [`CONTRIBUTING.md`](CONTRIBUTING.md)
-and [`SECURITY.md`](SECURITY.md)).
+Debian amd64 is the only supported base; a newer Debian release is added when
+the product declares it. The product is maintained by one author; there is no
+support contract, service level or warranty, express or implied (see
+[`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md)).
 
 ## Forking
 

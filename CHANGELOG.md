@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-15
+
+### Fixed
+
+- `hardening`: a drop-in for `smartmontools.service` sets `smartd_opts=` empty
+  so systemd no longer logs the referenced-but-unset environment variable
+  warning; the effective unit environment is read back.
+
+### Changed
+
+- `docs`: the README, `PRESENTATION.md` and `SECURITY.md` are version-agnostic;
+  install steps accept the release tarball name, the supported line is the
+  current one, and measured results live in `PRESENTATION.md` only.
+  `CONTRIBUTING.md`, `AGENTS.md` and `roles/README.md` describe the archive
+  check, check list and role contracts as implemented.
+
+### Removed
+
+- `assets`: the optional visual set and its BitCrafts lockups are removed; the
+  project keeps only the visuals installed by the `branding` (GRUB) and
+  `plymouth` roles.
+- `plymouth`: the theme draws the logo static; the glow rotation animation,
+  `rotate_img`, `update_glow_anim`, the `NB_*` constants, the `anim_*` and
+  `progress_*` globals and the work in `refresh_callback` are gone, while
+  `Plymouth.SetRefreshFunction` stays with an empty callback because Plymouth
+  needs it to refresh the screen.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
@@ -422,7 +449,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
-[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/server/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/benmoussa-younes/server/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/benmoussa-younes/server/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/benmoussa-younes/server/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/benmoussa-younes/server/compare/v0.3.9...v0.4.0

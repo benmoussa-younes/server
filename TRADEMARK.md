@@ -25,16 +25,13 @@ the brand identifiers:
 
 - `identity_name` and `identity_product` (the display name and os-release);
 - the Plymouth splash mark and background images;
-- the GRUB menu image;
-- the wallpaper and mark you redistribute, if you do not keep them under the
-  GPL with the same notices.
+- the GRUB menu image.
 
 ## Visual works
 
-The default visual set in `assets/branding/` and `roles/branding/files/`, and
-the product's images in `roles/plymouth/files/theme/`, are
-`GPL-2.0-or-later`, Copyright 2026 Younes BENMOUSSA. The Plymouth script derives
-from Debian's `softwaves` theme under the same licence with its upstream
-authors. The GPL grants copyright permission to copy, modify and redistribute
-these works under its terms; it does not grant trademark rights in the names or
-marks.
+The product's images in `roles/branding/files/` and
+`roles/plymouth/files/theme/` are `GPL-2.0-or-later`, Copyright 2026 Younes
+BENMOUSSA. The Plymouth script, in the same theme directory, derives from
+Debian's `softwaves` theme, under the same licence, with its upstream authors.
+The GPL grants copyright permission to copy, modify and redistribute these works
+under its terms; it does not grant trademark rights in the names or marks.

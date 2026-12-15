@@ -2,17 +2,17 @@
 
 ## Supported versions
 
-| Version | Supported |
+| Release line | Supported |
 |---|---|
-| 0.5.x | yes |
+| current | yes |
 | older | no |
 
 Only the current release line is supported; an earlier line is withdrawn when
 a new minor line is published. Debian is the supported base; a future Debian
 release is added when the product declares it.
 
-Security fixes are considered on a **best-effort** basis for the current 0.5.x
-tree. There is no long-term support branch, support contract, response-time
+Security fixes are considered on a **best-effort** basis for the current release
+line. There is no long-term support branch, support contract, response-time
 guarantee or warranty, express or implied. The product is distributed under
 **AGPL-3.0-or-later** and the documentation under **CC-BY-SA-4.0**, without
 warranty, as stated in [`LICENSE`](LICENSE) and `LICENSES/`.
