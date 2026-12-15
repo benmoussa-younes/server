@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.1] - 2026-12-15
 
+### Fixed
+
+- `hardening`: a drop-in for `smartmontools.service` sets `smartd_opts=` empty
+  so systemd no longer logs the referenced-but-unset environment variable
+  warning; the effective unit environment is read back.
+
 ### Changed
 
 - `docs`: the README, `PRESENTATION.md` and `SECURITY.md` are version-agnostic;

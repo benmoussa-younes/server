@@ -880,6 +880,47 @@
     group: root
     mode: "0644"
 
+# Debian's unit reads `$smartd_opts` from an optional environment file that
+# never defines it; declare the variable empty through a drop-in so systemd
+# does not log a referenced/unset variable warning at every start.
+- name: The disk monitor drop-in directory exists
+  ansible.builtin.file:
+    path: "{{ hardening_smartd_unit_dropin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The disk monitor environment is declared
+  ansible.builtin.template:
+    src: smartmontools-service.conf.j2
+    dest: "{{ hardening_smartd_unit_dropin }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: The disk monitor environment is applied now
+  ansible.builtin.meta: flush_handlers
+
+- name: The disk monitor environment is read back
+  ansible.builtin.command:
+    argv: [systemctl, show, smartmontools.service, --property=Environment, --value]
+  register: hardening_smartd_environment
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: The disk monitor environment defines smartd_opts
+  ansible.builtin.assert:
+    that:
+      - "'smartd_opts=' in hardening_smartd_environment.stdout"
+    fail_msg: >-
+      {{ inventory_hostname }}: smartmontools.service does not carry
+      `smartd_opts=`; its drop-in is not read or another declaration removes
+      the value.
+  when: not ansible_check_mode
+
 # The disk monitor is declared, not inherited: `smartd` reads this file at
 # start. The service is restarted by the handler below, because a changed
 # schedule that the running daemon never reads is a declaration that does

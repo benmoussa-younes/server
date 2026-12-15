@@ -211,6 +211,13 @@ hardening_system_limits_file: /etc/systemd/system.conf.d/50-server.conf
 hardening_smartd_manage: false
 hardening_smartd_conf: /etc/smartd.conf
 
+# Debian's `smartmontools.service` starts `smartd -n $smartd_opts` and loads
+# `/etc/default/smartmontools` optionally, but the package does not define
+# `smartd_opts`; systemd logs "Referenced but unset environment variable".
+# A drop-in declares it empty without owning the package's conffile.
+hardening_smartd_unit_dropin_dir: /etc/systemd/system/smartmontools.service.d
+hardening_smartd_unit_dropin: "{{ hardening_smartd_unit_dropin_dir }}/10-server.conf"
+
 # The kernel command line, declared here and effective at the
 # next reboot. `init_on_free` is deliberately NOT set: `init_on_alloc` already
 # covers the common case and `init_on_free` has a real cost.

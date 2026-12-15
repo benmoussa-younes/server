@@ -259,3 +259,13 @@ argument_specs:
         type: str
         required: false
         description: The smartd conffile the product declares when it owns it.
+      hardening_smartd_unit_dropin_dir:
+        type: str
+        required: false
+        description: The drop-in directory for `smartmontools.service`.
+      hardening_smartd_unit_dropin:
+        type: str
+        required: false
+        description: >-
+          The drop-in that sets `smartd_opts=` empty so systemd does not warn
+          about an unset environment variable.
