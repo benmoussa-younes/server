@@ -149,6 +149,10 @@ Keep a console path for the first run: the link moves only in
   the file the product just wrote.
 - **Site decisions stay site decisions.** The swap size, the published ports,
   the resolver and the time servers are declared by the site.
+- **Audit watch rules use `-w`.** `augenrules` reports that old-style watch
+  rules are slower; that is a performance advisory, not a failure, and moving
+  to syscall rules is deferred. `failure 1` in `auditctl -s` is the configured
+  failure action (`1` = printk), not a failed rule.
 - **Measured figures have a scope.** At measurement time the running kernel of
   both reference servers had not yet taken every declared kernel argument; a
   reboot was pending.
