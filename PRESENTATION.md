@@ -168,10 +168,7 @@ Keep a console path for the first run: the link moves only in
 
 `LICENSE` is the AGPL text, `LICENSES/` holds every licence text, `NOTICE`
 states the layers, `REUSE.toml` maps every path and `galaxy.yml` declares the
-SPDX layers (`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`). The
-distinctive names and visual marks are brand identifiers documented in
-[`TRADEMARK.md`](TRADEMARK.md): forks must replace them. `reuse lint` proves the
-map.
+SPDX layers (`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`). `reuse lint` proves the map.
 
 ## Project status
 

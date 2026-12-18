@@ -29,17 +29,6 @@ distributed under `GPL-2.0-or-later`. Its script derives from Debian's
 `softwaves` theme; its upstream copyright is 2009 Canonical Ltd.; 2010-2016
 Aurélien Couderc; 2014-2016 Juliette Taka; Alberto Milone.
 
-## Names and marks
-
-BitCrafts, with the associated logos and visual marks,
-identifies the project and its owner. Server Edition, Workstation Edition and
-Container are descriptive product names used under the BitCrafts brand, not
-trademarks claimed on their own, and no trademark registration is claimed. The
-copyright licences grant permission over the code and documentation only; they
-grant no right to use the distinctive names or visual marks as the identity of
-a fork or derived product, to suggest endorsement, or to reproduce the project's
-brand. See `TRADEMARK.md`.
-
 ## Ansible and Debian
 
 Ansible is a separate work, installed by the controller. Debian is a separate

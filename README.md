@@ -182,8 +182,7 @@ the URL variables the `identity` role reads). The boot is branded too: `plymouth
 installs the splash the two editions share — the Workstation Edition theme with
 this product's square-rounded mark and `Server Edition` under it — and
 `branding` puts the product's image behind the GRUB menu. Both ship inside their
-roles under `GPL-2.0-or-later`. The names and visual marks are project brand
-identifiers: see [`TRADEMARK.md`](TRADEMARK.md).
+roles under `GPL-2.0-or-later`.
 
 ## Verify a run
 
@@ -229,9 +228,7 @@ The product code is `AGPL-3.0-or-later`; the documentation is
 `GPL-2.0-or-later`. `LICENSE` is the AGPL text, `LICENSES/` holds every
 licence text, `NOTICE` states the layers and `REUSE.toml` maps every path.
 `galaxy.yml` declares the SPDX layers the collection carries
-(`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`). The distinctive
-names and visual marks are brand identifiers: see
-[`TRADEMARK.md`](TRADEMARK.md). `reuse lint` proves the licence map.
+(`AGPL-3.0-or-later`, `CC-BY-SA-4.0`, `GPL-2.0-or-later`). `reuse lint` proves the licence map.
 
 ## Contributing and security
 
