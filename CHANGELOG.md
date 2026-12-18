@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   copyright and contact domain remain.
 - The release workflow's publishing job requires the protected `release`
   environment.
+- `meta`: the runtime contract declares `>=2.19.0,<2.23.0`; the README states
+  the supported 2.19-2.22 controller range, CI pins Scripts 0.7.1 and the
+  current linter versions, and the gate hashes licence files natively.
 
 ## [0.5.1] - 2026-12-15
 
