@@ -1,6 +1,4 @@
 ---
-# The collection contract. `version` must equal VERSION: the gate refuses a
-# mismatch, and the release workflow checks it against the pushed tag.
 namespace: benmoussa
 name: server
 version: "0.5.1"
@@ -29,9 +27,6 @@ repository: https://github.com/benmoussa-younes/server
 issues: https://github.com/benmoussa-younes/server/issues
 documentation: https://github.com/benmoussa-younes/server#readme
 
-# What a collection consumer must not receive: the repository tooling, the
-# example inventory (a collection never carries an inventory), the CI and the
-# development configuration.
 build_ignore:
   - .git
   - .git/**
@@ -59,9 +54,6 @@ build_ignore:
   - .idea/**
   - docs
   - docs/**
-  # The Plymouth theme and the GRUB image ship inside their roles.
-  - AGENTS.md
-  - "**/AGENTS.md"
   - CONTRIBUTING.md
   - SECURITY.md
   - .gitignore

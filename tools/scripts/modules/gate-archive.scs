@@ -27,7 +27,6 @@ public function forbidden_entries() -> list<string> {
         "tools",
         ".opencode",
         "inventories",
-        "AGENTS.md",
         "CONTRIBUTING.md",
         "SECURITY.md"
     ]

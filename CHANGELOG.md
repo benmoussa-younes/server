@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- `assets`: the optional visual set and its BitCrafts lockups are removed; the
+- `assets`: the optional visual set and its logo lockups are removed; the
   project keeps only the visuals installed by the `branding` (GRUB) and
   `plymouth` roles.
 - `plymouth`: the theme draws the logo static; the glow rotation animation,
@@ -39,14 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs`: `PRESENTATION.md` presents the project; the README carries measured
   compliance badges and a per-host table from the 2026-12-14 reference-server
   audit, scoped to those hosts.
-- `branding`: the default visual set uses the BitCrafts flat marks and the
-  dark wave background; the GRUB image, the optional wallpaper and mark set and
+- `branding`: the default visual set uses the flat marks and the dark wave background; the GRUB image, the optional wallpaper and mark set and
   the product's Plymouth theme images are `GPL-2.0-or-later`, the GRUB image
   and the Plymouth theme ship inside their roles, and the optional wallpaper and
   mark set stays in the source archive's `assets/branding/`.
-- `TRADEMARK.md`: describes which names and marks are brand identifiers and
-  what a fork must replace so the code can be used under its licence without
-  reproducing the project's brand.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
