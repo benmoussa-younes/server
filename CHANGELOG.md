@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `docs`: the Verdant Signal palette name is removed from names and
+  documentation.
+- The legacy brand notice and archived documentation are retired; the owner
+  copyright and contact domain remain.
+- The release workflow's publishing job requires the protected `release`
+  environment.
+- `meta`: the runtime contract declares `>=2.19.0,<2.23.0`; the README states
+  the supported 2.19-2.22 controller range, CI pins Scripts 0.7.1 and the
+  current linter versions, and the gate hashes licence files natively.
+
 ## [0.5.1] - 2026-12-15
 
 ### Fixed

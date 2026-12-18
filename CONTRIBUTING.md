@@ -43,7 +43,7 @@ with the licences when you redistribute or modify the code.
 
 ## The gate
 
-The gate commands need the `scripts` interpreter; CI pins `0.3.0` and shows the
+The gate commands need the `scripts` interpreter; CI pins `0.7.1` and shows the
 download and its SHA-256 check. Run from the repository root; a
 change is not done until this passes:
 

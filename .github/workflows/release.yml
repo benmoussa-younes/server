@@ -42,19 +42,19 @@ jobs:
       - name: Install the Scripts interpreter
         run: |
           curl -fsSL -o /tmp/scripts.tar.gz \
-            https://github.com/benmoussa-younes/scripts/releases/download/v0.3.0/scripts_0.3.0_linux-x64.tar.gz
-          echo "ceb83ff59e226644d0b12dbebbfe751145e36118175e055c5e1eead9adb0c7a8  /tmp/scripts.tar.gz" | sha256sum -c -
+            https://github.com/benmoussa-younes/scripts/releases/download/v0.7.1/scripts_0.7.1_linux-x64.tar.gz
+          echo "399c98121ddfb27e61e4886ced0f41a6a3f91ead71b2ee13d6ccecc1e88eb325  /tmp/scripts.tar.gz" | sha256sum -c -
           tar -xzf /tmp/scripts.tar.gz -C /tmp
-          sudo install /tmp/scripts-0.3.0/scripts /usr/local/bin/scripts
+          sudo install /tmp/scripts-0.7.1/scripts /usr/local/bin/scripts
           version="$(scripts --version)"
-          test "$version" = "scripts 0.3.0"
+          test "$version" = "scripts 0.7.1"
 
       - name: Install Ansible and the linters
         run: |
           pipx install "ansible-core==2.21.*"
-          pipx install "ansible-lint==26.11.0"
-          pipx install "yamllint==1.37.1"
-          pipx install "reuse==5.0.2"
+          pipx install "ansible-lint==26.11.1"
+          pipx install "yamllint==1.38.0"
+          pipx install "reuse==6.3.0"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Verify the tag is signed by the release key
