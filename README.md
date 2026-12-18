@@ -16,7 +16,7 @@ Ansible roles that turn a freshly installed Debian 13 machine into a hardened, i
 Prerequisites:
 
 - A Debian 13 (trixie) target with SSH access.
-- `ansible-core` 2.19 or later on the controller.
+- `ansible-core` 2.19 to 2.22 on the controller.
 - A privilege-escalation password; no managed account holds `NOPASSWD`. The target's host key is in `known_hosts`.
 
 Verify the checksums and install the collection tarball:
