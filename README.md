@@ -6,10 +6,12 @@ Ansible roles that turn a freshly installed Debian 13 machine into a hardened, i
 
 - One account and one identity: the human account and its groups, the product name in os-release and on the login banner, the keyboard and the login shell.
 - One owner per layer: `systemd-networkd` for the wired link, `systemd-resolved` for the resolver, one daemon for the clock. A host running NetworkManager or a wireless interface is refused.
-- A security baseline: nftables input default-deny with a failsafe, hardened sshd, password and lockout policy, sysctl and auditd hardening with an immutable ruleset, an optional GRUB password, and a system-wide OpenSSL and SSH algorithm policy.
-- A local encrypted restic backup with its timer, weekly check and restore proof, plus a daily integrity check (SHA-256 baseline and AIDE).
+- A security baseline: nftables input default-deny with a failsafe, hardened sshd, password and lockout policy, sysctl and auditd hardening with an immutable ruleset, fail2ban over the nftables sshd jail, an optional GRUB password, and a system-wide OpenSSL and SSH algorithm policy.
+- Local-only mail: Exim + `bsd-mailx` with a synchronous send wrapper, a validated local root alias, local root reports from unattended-upgrades/apt-listchanges/auditd/fail2ban and the shared failure-mail template; no relay.
+- A local encrypted restic backup with its timer, weekly check and restore proof, plus a daily integrity check (SHA-256 baseline and root-run AIDE that mails changes or errors locally).
+- Default base apps: `scripts`, `identity` and `mailbell` from pinned GitHub release assets verified against `SHA256SUMS` on x86-64-v3.
 - A read-only audit playbook that measures the declared state and writes one JSON report.
-- The base of the Server/Workstation/Container family; no service is part of it. Shipped as the collection `benmoussa.server`.
+- The base of the Server/Workstation/Container family; no application service is part of it (the base owns its local mail transport and fail2ban daemon). Shipped as the collection `benmoussa.server`.
 
 ## Get started
 
@@ -44,7 +46,7 @@ ansible-playbook -i inventories/acme/hosts.yml benmoussa.server.audit \
   --ask-become-pass
 ```
 
-Roles: `common`, `accounts`, `identity`, `journald`, `keyboard`, `shell`, `hardening`, `plymouth`, `branding`, `performance`, `network`, `resolver`, `time`, `security`, `crypto`, `backup`, `integrity` and `audit` (read-only, outside `playbooks/site.yml`).
+Roles: `common`, `accounts`, `identity`, `journald`, `keyboard`, `shell`, `hardening`, `plymouth`, `branding`, `performance`, `network`, `resolver`, `time`, `security`, `mail`, `fail2ban`, `apps`, `crypto`, `backup`, `integrity` and `audit` (read-only, outside `playbooks/site.yml`).
 
 ## Help
 

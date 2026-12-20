@@ -1,0 +1,19 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Rebuild the Exim configuration
+  ansible.builtin.command:
+    cmd: "{{ mail_exim_update_binary }}"
+  changed_when: true
+  notify: Restart exim4
+  when: not ansible_check_mode
+
+- name: Restart exim4
+  ansible.builtin.systemd_service:
+    name: "{{ mail_exim_service }}"
+    enabled: true
+    state: restarted
+  when: not ansible_check_mode

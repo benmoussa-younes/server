@@ -8,7 +8,7 @@ passes the gate.
 
 - Read `roles/README.md`: one role per concern, one catalog entry per role.
 - Keep the invariants: base machine only, systemd end to end, fully-qualified
-  modules, no site data, idempotence. the gate states them.
+  modules, no site data, idempotence; the gate states them.
 
 ## External contributions and forks
 

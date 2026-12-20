@@ -1,0 +1,21 @@
+---
+fail2ban_packages:
+  - fail2ban
+  - whois
+fail2ban_config_dir: /etc/fail2ban/jail.d
+fail2ban_config_file: "{{ fail2ban_config_dir }}/50-server.local"
+fail2ban_service: fail2ban
+fail2ban_ignoreip: >-
+  {{ (['127.0.0.1/8', '::1'] + (security_ssh_sources | default([]) | list)) | join(' ') }}
+fail2ban_bantime: 1h
+fail2ban_findtime: 10m
+fail2ban_maxretry: 5
+fail2ban_destemail: root
+fail2ban_sender: "root@{{ ansible_facts['fqdn'] }}"
+fail2ban_mta: sendmail
+fail2ban_action: "%(action_mw)s"
+fail2ban_banaction: nftables
+fail2ban_banaction_allports: "nftables[type=allports]"
+fail2ban_backend: systemd
+fail2ban_journalmatch: _SYSTEMD_UNIT=ssh.service + _COMM=sshd
+fail2ban_firewall_table: "{{ security_firewall_table | default('server') }}"

@@ -1,0 +1,114 @@
+---
+argument_specs:
+  main:
+    short_description: Local-only Exim transport and local mail reporting.
+    description:
+      - >-
+        Installs Exim configured for local delivery only and bsd-mailx, writes
+        the mailname, the Exim local configuration and its hardened systemd
+        drop-in, the synchronous sendmail wrapper, the shared failure-mail
+        template, the apt-listchanges frontend and the declared root alias.
+      - >-
+        Every report goes to the local root account or the validated local
+        account named by `mail_root_alias`; no relay or external recipient is
+        accepted.
+    author: Younes BENMOUSSA
+    options:
+      mail_packages:
+        type: list
+        elements: str
+        required: false
+        description: The local mail transport and client packages.
+      mail_mailname:
+        type: str
+        required: false
+        description: The FQDN written to /etc/mailname and dc_other_hostnames.
+      mail_local_interfaces:
+        type: str
+        required: false
+        description: >-
+          The loopback interfaces Exim listens on; derived at run time and
+          dropped to IPv4 when IPv6 loopback is disabled.
+      mail_root_alias:
+        type: str
+        required: false
+        description: >-
+          A local account name for the root alias; empty writes no root line
+          and leaves Debian's local mail4root address_file route. Non-empty
+          values are validated before any write.
+      mail_mailname_file:
+        type: str
+        required: false
+        description: The mailname file.
+      mail_aliases_file:
+        type: str
+        required: false
+        description: The aliases file owned by the role.
+      mail_newaliases_binary:
+        type: str
+        required: false
+        description: The aliases database builder.
+      mail_exim_config_dir:
+        type: str
+        required: false
+        description: The Exim configuration directory.
+      mail_exim_config_file:
+        type: str
+        required: false
+        description: The Exim update-exim4.conf configuration file.
+      mail_exim_localmacros_file:
+        type: str
+        required: false
+        description: The Exim local macros file disabling TLS advertisement.
+      mail_exim_update_binary:
+        type: str
+        required: false
+        description: The Exim configuration generator.
+      mail_exim_binary:
+        type: str
+        required: false
+        description: The Exim binary used for route readback.
+      mail_exim_service:
+        type: str
+        required: false
+        description: The Exim systemd service.
+      mail_exim_dropin_dir:
+        type: str
+        required: false
+        description: The exim4.service drop-in directory.
+      mail_exim_dropin_file:
+        type: str
+        required: false
+        description: The systemd hardening drop-in for exim4.
+      mail_mail_binary:
+        type: str
+        required: false
+        description: The local mail binary used by the failure template.
+      mail_mailrc_file:
+        type: str
+        required: false
+        description: The system bsd-mailx initialization file.
+      mail_sendmail_wrapper:
+        type: str
+        required: false
+        description: The wrapper forcing immediate Exim delivery.
+      mail_listchanges_config:
+        type: str
+        required: false
+        description: The apt-listchanges configuration file.
+      mail_listchanges_email_address:
+        type: str
+        required: false
+        description: The local recipient apt-listchanges mails (root alias by default).
+      mail_failure_service:
+        type: str
+        required: false
+        description: The shared systemd failure-mail unit template.
+      mail_failure_script:
+        type: str
+        required: false
+        description: The shared systemd failure-mail script.
+      mail_failure_recipient:
+        type: str
+        required: false
+        description: The local recipient the failure-mail script mails (root alias by default).

@@ -1,0 +1,27 @@
+---
+mail_packages:
+  - exim4-daemon-light
+  - exim4-config
+  - bsd-mailx
+mail_mailname: "{{ ansible_facts['fqdn'] }}"
+mail_local_interfaces: "127.0.0.1 ; ::1"
+mail_root_alias: ""
+mail_mailname_file: /etc/mailname
+mail_aliases_file: /etc/aliases
+mail_newaliases_binary: /usr/bin/newaliases
+mail_exim_config_dir: /etc/exim4
+mail_exim_config_file: /etc/exim4/update-exim4.conf.conf
+mail_exim_localmacros_file: /etc/exim4/exim4.conf.localmacros
+mail_exim_update_binary: /usr/sbin/update-exim4.conf
+mail_exim_binary: /usr/sbin/exim4
+mail_exim_service: exim4
+mail_exim_dropin_dir: /etc/systemd/system/exim4.service.d
+mail_exim_dropin_file: "{{ mail_exim_dropin_dir }}/10-mail.conf"
+mail_mail_binary: /usr/bin/mail
+mail_mailrc_file: /etc/mail.rc
+mail_sendmail_wrapper: /usr/local/sbin/mail-sendmail
+mail_listchanges_config: /etc/apt/listchanges.conf
+mail_listchanges_email_address: root
+mail_failure_service: /etc/systemd/system/mail-failure@.service
+mail_failure_script: /usr/local/sbin/mail-failure.sh
+mail_failure_recipient: root

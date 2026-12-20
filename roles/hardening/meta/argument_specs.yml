@@ -131,6 +131,14 @@ argument_specs:
         type: str
         required: false
         description: What auditd does when a log file reaches its maximum size.
+      hardening_audit_space_left_action:
+        type: str
+        required: false
+        description: What auditd does when the audit log filesystem is low.
+      hardening_audit_action_mail_acct:
+        type: str
+        required: false
+        description: The local account auditd mails when the log filesystem is low.
       hardening_grub_default:
         type: str
         required: false
@@ -259,6 +267,10 @@ argument_specs:
         type: str
         required: false
         description: The smartd conffile the product declares when it owns it.
+      hardening_smartd_mail_recipient:
+        type: str
+        required: false
+        description: The local recipient smartd mails (root alias by default).
       hardening_smartd_unit_dropin_dir:
         type: str
         required: false

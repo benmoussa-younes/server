@@ -1,0 +1,28 @@
+---
+apps_cache_dir: /var/cache/server/apps
+apps_required_cpu_flags:
+  - avx2
+  - bmi2
+  - fma
+apps_packages:
+  - name: scripts
+    repo: benmoussa-younes/scripts
+    tag: v0.8.0
+    version: "0.8.0"
+    asset: scripts_0.8.0_amd64.deb
+    binary: /usr/bin/scripts
+    version_output: "scripts 0.8.0"
+  - name: identity
+    repo: benmoussa-younes/identity
+    tag: "0.3.1"
+    version: "0.3.1"
+    asset: identity_0.3.1_all.deb
+    binary: /usr/bin/identity
+    version_output: "identity 0.3.1"
+  - name: mailbell
+    repo: benmoussa-younes/mailbell
+    tag: v0.3.0
+    version: "0.3.0-1"
+    asset: mailbell_0.3.0-1_amd64.deb
+    binary: /usr/bin/mailbell
+    version_output: "0.3.0"

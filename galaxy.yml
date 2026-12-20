@@ -1,15 +1,16 @@
 ---
 namespace: benmoussa
 name: server
-version: "0.5.1"
+version: "0.6.0"
 readme: README.md
 authors:
   - Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 description: >-
   Ansible roles that turn a freshly installed Debian into a hardened,
   identified, systemd-native server: accounts, identity, the link, the resolver,
-  time, the firewall, hardening, the cryptographic policy and a local encrypted
-  backup. No service, no desktop, no site data.
+  time, the firewall, hardening, local-only mail, fail2ban, the cryptographic
+  policy, a local encrypted backup, scoped integrity and pinned base apps. No
+  application service, no desktop, no site data.
 license:
   - AGPL-3.0-or-later
   - CC-BY-SA-4.0

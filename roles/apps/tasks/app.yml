@@ -1,0 +1,111 @@
+---
+- name: The installed package state is read
+  ansible.builtin.command:
+    argv: [/usr/bin/dpkg-query, -W, "-f=${Status}|${Version}", "{{ app.name }}"]
+  register: apps_app_state
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: The package installation state is decided
+  ansible.builtin.set_fact:
+    apps_app_installed: >-
+      {{ (apps_app_state.rc | default(1)) == 0
+         and (apps_app_state.stdout.split('|') | length) == 2
+         and (apps_app_state.stdout.split('|')[0] == 'install ok installed')
+         and (apps_app_state.stdout.split('|')[1] | trim) == app.version }}
+
+- name: The release checksums are downloaded
+  ansible.builtin.get_url:
+    url: "https://github.com/{{ app.repo }}/releases/download/{{ app.tag }}/SHA256SUMS"
+    dest: "{{ apps_cache_dir }}/SHA256SUMS-{{ app.name }}-{{ app.tag }}"
+    mode: "0644"
+  when:
+    - not (apps_app_installed | bool)
+    - not ansible_check_mode
+
+- name: The release checksums are read
+  ansible.builtin.slurp:
+    src: "{{ apps_cache_dir }}/SHA256SUMS-{{ app.name }}-{{ app.tag }}"
+  register: apps_app_sums
+  when:
+    - not (apps_app_installed | bool)
+    - not ansible_check_mode
+
+- name: The release checksum is extracted
+  ansible.builtin.set_fact:
+    apps_app_checksum: >-
+      {{ ((((apps_app_sums.content | default('') | b64decode).splitlines()
+            | select('search', app.asset)
+            | list | first | default('')).split()
+           | first) | default('')) }}
+  when:
+    - not (apps_app_installed | bool)
+    - not ansible_check_mode
+
+- name: The release checksum is known
+  ansible.builtin.assert:
+    that:
+      - apps_app_checksum is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      No SHA256SUMS entry for {{ app.asset }} in {{ app.repo }} {{ app.tag }}.
+  when:
+    - not (apps_app_installed | bool)
+    - not ansible_check_mode
+
+- name: The release package is downloaded and verified
+  ansible.builtin.get_url:
+    url: "https://github.com/{{ app.repo }}/releases/download/{{ app.tag }}/{{ app.asset }}"
+    dest: "{{ apps_cache_dir }}/{{ app.asset }}"
+    checksum: "sha256:{{ apps_app_checksum }}"
+    mode: "0644"
+  when:
+    - not (apps_app_installed | bool)
+    - not ansible_check_mode
+
+- name: The release package is installed
+  ansible.builtin.apt:
+    deb: "{{ apps_cache_dir }}/{{ app.asset }}"
+  when:
+    - not (apps_app_installed | bool)
+    - not ansible_check_mode
+
+- name: The installed package version is read back
+  ansible.builtin.command:
+    argv: [/usr/bin/dpkg-query, -W, "-f=${Version}", "{{ app.name }}"]
+  register: apps_app_installed_version
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The installed package version matches the pin
+  ansible.builtin.assert:
+    that:
+      - apps_app_installed_version.rc == 0
+      - apps_app_installed_version.stdout | trim == app.version
+    fail_msg: >-
+      {{ app.name }} is
+      {{ apps_app_installed_version.stdout | default('missing') | trim }},
+      not {{ app.version }}.
+  when: not ansible_check_mode
+
+- name: The installed app version command is read back
+  ansible.builtin.command:
+    argv: ["{{ app.binary }}", --version]
+  register: apps_app_binary_version
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The installed app reports its version
+  ansible.builtin.assert:
+    that:
+      - apps_app_binary_version.rc == 0
+      - apps_app_binary_version.stdout | trim == app.version_output
+    fail_msg: >-
+      {{ app.binary }} --version answers
+      {{ apps_app_binary_version.stdout | default('missing') | trim }},
+      not {{ app.version_output }}.
+  when: not ansible_check_mode

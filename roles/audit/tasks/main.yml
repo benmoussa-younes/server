@@ -1,6 +1,4 @@
 ---
-# A read-only audit. Every task reads; none writes a setting. The report says
-# what the machine does, not what a role intended.
 
 - name: The host uses systemd
   ansible.builtin.assert:
@@ -42,9 +40,6 @@
   check_mode: false
   failed_when: false
 
-# The kernel validates with the maximum of `all` and the interface, so reading
-# `all` alone is the defect this control exists to remove (SEC-01). Every
-# interface is read, present and future.
 - name: The per-interface anti-spoofing values are read
   ansible.builtin.command:
     cmd: /usr/sbin/sysctl -a -r '^net\.ipv4\.conf\..*\.rp_filter$'
@@ -71,10 +66,6 @@
   check_mode: false
   failed_when: false
 
-# A socket bound to `[::]` is a mechanism; reachability is the result. With
-# `disable_ipv6=1` the kernel keeps no IPv6 address and no IPv6 route, so the
-# listener cannot be reached. The distinction matters: an earlier reading
-# treated the socket itself as the policy.
 - name: The IPv6 reachability is read
   ansible.builtin.command:
     cmd: sh -c 'ip -6 addr show scope global; ip -6 route show default'
@@ -82,7 +73,6 @@
   changed_when: false
   check_mode: false
   failed_when: false
-
 
 - name: The loaded microcode and the CPU vulnerability line are read
   ansible.builtin.command:
@@ -103,11 +93,6 @@
   failed_when: false
 
 - name: The audit trail is read with its file named
-  # `aureport --summary` alone reads nothing on Debian (measured
-  # 2026-10-26: 0 events while the file held 142 816 records). `--input` names
-  # the file. `--start boot` is deliberately not used: aureport derives boot
-  # time from uptime, and the time role moves the clock; a correct host could
-  # report zero after an NTP step.
   ansible.builtin.command:
     cmd: >-
       aureport --input /var/log/audit/audit.log --summary
@@ -134,7 +119,6 @@
   check_mode: false
   failed_when: false
 
-
 - name: The human account's inactivity field is read
   ansible.builtin.command:
     cmd: getent shadow {{ audit_human_user }}
@@ -152,11 +136,6 @@
   check_mode: false
   failed_when: false
 
-
-# An absent file is a finding, not an abort: this role is the read-only audit,
-# and a host the product has not converged yet must still produce a report that
-# names the missing file. `failed_when: false` keeps the loop going and the
-# extraction below reads an absent file as empty.
 - name: The PAM stacks and the password policy are read
   ansible.builtin.slurp:
     src: "{{ item }}"
@@ -192,9 +171,6 @@
     manager: auto
 
 - name: The mounts that can execute are listed
-  # A noexec mount cannot run a setuid binary, and a virtual or network mount
-  # has no package-owned executable to census. The skipped mounts are reported
-  # with their reason instead of being silently absent from the scan.
   ansible.builtin.set_fact:
     audit_suid_mounts: >-
       {{ ansible_mounts | default([])
@@ -299,8 +275,8 @@
   failed_when: false
 
 - name: The backup timer state is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: systemctl is-active server-backup.timer
+  ansible.builtin.command:
+    argv: [/usr/bin/systemctl, is-active, server-backup.timer]
   register: audit_backup_timer
   changed_when: false
   check_mode: false
@@ -318,9 +294,86 @@
 
 - name: The integrity check timer is read
   ansible.builtin.command:
-    argv: [systemctl, is-active, "{{ audit_aide_timer }}"]
+    argv: [/usr/bin/systemctl, is-active, "{{ audit_aide_timer }}"]
   register: audit_aide_timer_state
   changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The Exim configuration is read
+  ansible.builtin.slurp:
+    src: "{{ audit_exim_config_file }}"
+  register: audit_exim_config
+  check_mode: false
+  failed_when: false
+
+- name: The Exim service state is read
+  ansible.builtin.command:
+    argv: [/usr/bin/systemctl, is-active, "{{ audit_exim_service }}"]
+  register: audit_exim_active
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The Exim service enablement is read
+  ansible.builtin.command:
+    argv: [/usr/bin/systemctl, is-enabled, "{{ audit_exim_service }}"]
+  register: audit_exim_enabled_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The local mail binary is checked
+  ansible.builtin.command:
+    argv: [/usr/bin/test, -x, "{{ audit_mail_binary }}"]
+  register: audit_mail_binary_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The root mail route is read
+  ansible.builtin.command:
+    argv: ["{{ audit_exim_binary }}", -bt, root]
+  register: audit_root_route
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The fail2ban service state is read
+  ansible.builtin.command:
+    argv: [/usr/bin/systemctl, is-active, "{{ audit_fail2ban_service }}"]
+  register: audit_fail2ban_active
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The fail2ban sshd jail is read
+  ansible.builtin.command:
+    argv: [/usr/bin/fail2ban-client, status, "{{ audit_fail2ban_jail }}"]
+  register: audit_fail2ban_jail_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The auditd configuration is read
+  ansible.builtin.slurp:
+    src: "{{ audit_audit_conf }}"
+  register: audit_audit_config
+  check_mode: false
+  failed_when: false
+
+- name: The product integrity check script is checked
+  ansible.builtin.command:
+    argv: [/usr/bin/test, -x, "{{ audit_aide_check_script }}"]
+  register: audit_aide_check_script_state
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The product integrity check script is read
+  ansible.builtin.slurp:
+    src: "{{ audit_aide_check_script }}"
+  register: audit_aide_check_script_content
   check_mode: false
   failed_when: false
 
@@ -395,9 +448,6 @@
     audit_audit_enabled: "{{ audit_daemon.stdout | regex_findall('(?m)^enabled ([0-9])$') | first | default('0') }}"
     audit_audit_rule_count: "{{ audit_rules.stdout_lines | length }}"
     audit_sysctl_values: "{{ audit_sysctl.stdout_lines }}"
-    # The interface values: the kernel uses the maximum of `all` and the
-    # interface, so every line must be 1. A line that is not `= 1` names the
-    # interface that defeated `all`.
     audit_rp_filter_bad: >-
       {{ audit_rp_filter.stdout_lines | default([])
          | reject('search', '= 1$') | list }}
@@ -431,8 +481,6 @@
       {{ audit_sshd.stdout | regex_findall('(?m)^compression (.*)$')
          | first | default('') }}
     audit_vconsole_exists: "{{ audit_vconsole_content.rc | default(1) == 0 }}"
-    # Read from the source, not from `audit_pwquality`: a value set in this same
-    # `set_fact` is not visible to its siblings.
     audit_pwquality_minlen: >-
       {{ (audit_pam_files.results[2].content | default('') | b64decode)
          | regex_findall('(?m)^minlen\s*=\s*([0-9]+)')
@@ -473,6 +521,30 @@
          | length > 0 }}
     audit_su_members: >-
       {{ (audit_su_group.stdout | default('')).split(':')[3] | default('') }}
+
+- name: The mail, fail2ban and auditd mail observations are extracted
+  ansible.builtin.set_fact:
+    audit_exim_config_lines: >-
+      {{ (audit_exim_config.content | default('') | b64decode).splitlines() }}
+    audit_exim_active_state: "{{ audit_exim_active.stdout | default('') | trim }}"
+    audit_exim_enabled: "{{ audit_exim_enabled_state.stdout | default('') | trim }}"
+    audit_mail_binary_ok: "{{ (audit_mail_binary_state.rc | default(1)) == 0 }}"
+    audit_root_route_local: >-
+      {{ (audit_root_route.rc | default(1)) == 0
+         and 'nonlocal' not in (audit_root_route.stdout | default(''))
+         and (('transport = mail_spool' in (audit_root_route.stdout | default('')))
+              or (('transport = address_file' in (audit_root_route.stdout | default('')))
+                  and ('/var/mail/' in (audit_root_route.stdout | default(''))))) }}
+    audit_fail2ban_active_state: "{{ audit_fail2ban_active.stdout | default('') | trim }}"
+    audit_fail2ban_jail_ok: >-
+      {{ (audit_fail2ban_jail_state.rc | default(1)) == 0
+         and ('Status for the jail: ' ~ audit_fail2ban_jail)
+             in (audit_fail2ban_jail_state.stdout | default('')) }}
+    audit_audit_conf_lines: >-
+      {{ (audit_audit_config.content | default('') | b64decode).splitlines() }}
+    audit_aide_check_script_ok: "{{ (audit_aide_check_script_state.rc | default(1)) == 0 }}"
+    audit_aide_check_script_has_mail: >-
+      {{ '/usr/bin/mail' in (audit_aide_check_script_content.content | default('') | b64decode) }}
 
 - name: The container capability is read
   when: audit_container_enabled | bool
@@ -561,9 +633,6 @@
     audit_container_rootless: >-
       {{ (audit_container_info.stdout | default('') | trim) == 'true' }}
 
-# Each task reads only facts an earlier task set: a value set in this same
-# `set_fact` is not visible to its siblings (a task argument is resolved
-# against the namespace that precedes the task).
 - name: The account's subordinate lines are counted
   ansible.builtin.set_fact:
     audit_container_subuid_account_lines: >-
@@ -587,12 +656,6 @@
     audit_container_subuid_start: "{{ audit_container_subuid_range.split(':') | first | int }}"
     audit_container_subuid_count: "{{ audit_container_subuid_range.split(':') | last | int }}"
 
-# A second account declared with the same range breaks the isolation the range
-# exists for, so `CTR-02` requires the account's line to be the only one whose
-# range overlaps it. The whole file is read and the fields are compared as
-# numbers, under the decimal reading and the C one (`+100000`, `0100000`,
-# `65536 #x`): the raw range is never a pattern, so a malformed line fails the
-# control instead of aborting the run.
 - name: The subuid lines carrying the range are counted
   ansible.builtin.command:
     argv:
@@ -914,7 +977,49 @@
                       ~ '; ' ~ (audit_aide_timer | default('timer'))
                       ~ ' ' ~ (audit_aide_timer_state.stdout | default('inactive'))),
          'result': 'pass' if (audit_aide_database_state.stat.exists
-                             and (audit_aide_timer_state.stdout | default('')) == 'active') else 'fail'}
+                             and (audit_aide_timer_state.stdout | default('')) == 'active') else 'fail'},
+        {'id': 'MAIL-01', 'expected': 'exim4 active/enabled and local Exim configuration',
+         'observed': ('exim4 ' ~ (audit_exim_active_state | default('missing'))
+                      ~ ' (' ~ (audit_exim_enabled | default('missing')) ~ '); config '
+                      ~ ('local' if ("dc_eximconfig_configtype='local'" in audit_exim_config_lines)
+                         else 'other')),
+         'result': 'pass' if (audit_exim_active_state == 'active'
+                              and audit_exim_enabled == 'enabled'
+                              and "dc_eximconfig_configtype='local'"
+                                  in audit_exim_config_lines
+                              and "dc_smarthost=''"
+                                  in audit_exim_config_lines
+                              and "dc_relay_nets=''"
+                                  in audit_exim_config_lines
+                              and "dc_localdelivery='mail_spool'"
+                                  in audit_exim_config_lines) else 'fail'},
+        {'id': 'MAIL-02', 'expected': '/usr/bin/mail executable and root route local',
+         'observed': ('mail ' ~ ('executable' if audit_mail_binary_ok | bool else 'missing')
+                      ~ '; route ' ~ ('local' if audit_root_route_local | bool else 'not local')),
+         'result': 'pass' if ((audit_mail_binary_ok | bool) and (audit_root_route_local | bool)) else 'fail'},
+        {'id': 'F2B-01', 'expected': 'fail2ban active and sshd jail present',
+         'observed': ('fail2ban ' ~ (audit_fail2ban_active_state | default('missing'))
+                      ~ '; sshd jail ' ~ ('present' if audit_fail2ban_jail_ok | bool else 'absent')),
+         'result': 'pass' if (audit_fail2ban_active_state == 'active'
+                              and (audit_fail2ban_jail_ok | bool)) else 'fail'},
+        {'id': 'AUD-05', 'expected': ('space_left_action = ' ~ audit_expected_audit_space_left_action
+                                      ~ ', action_mail_acct = ' ~ audit_expected_audit_mail_acct),
+         'observed': ('auditd.conf mail keys '
+                      ~ ('present' if (
+                          ('space_left_action = ' ~ audit_expected_audit_space_left_action)
+                          in audit_audit_conf_lines
+                          and ('action_mail_acct = ' ~ audit_expected_audit_mail_acct)
+                          in audit_audit_conf_lines) else 'missing')),
+         'result': 'pass' if (
+                    ('space_left_action = ' ~ audit_expected_audit_space_left_action)
+                    in audit_audit_conf_lines
+                    and ('action_mail_acct = ' ~ audit_expected_audit_mail_acct)
+                    in audit_audit_conf_lines) else 'fail'},
+        {'id': 'INT-03', 'expected': 'product check script executable with /usr/bin/mail path',
+         'observed': ('script ' ~ ('executable' if audit_aide_check_script_ok | bool else 'missing')
+                      ~ '; mail path ' ~ ('present' if audit_aide_check_script_has_mail | bool else 'absent')),
+         'result': 'pass' if ((audit_aide_check_script_ok | bool)
+                              and (audit_aide_check_script_has_mail | bool)) else 'fail'}
       ] + (audit_container_controls | default([])) }}
 
 - name: The report directory exists

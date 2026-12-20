@@ -1,0 +1,30 @@
+---
+argument_specs:
+  main:
+    short_description: The owner's released base apps installed by default.
+    description:
+      - >-
+        Installs the pinned scripts, identity and mailbell Debian packages from
+        their GitHub release assets after verifying each package against the
+        release SHA256SUMS; no Debian repository copy is used. Requires an
+        x86-64-v3 CPU, installs scripts before identity, reads every package
+        back and skips download and installation when the pinned version is
+        already installed.
+    author: Younes BENMOUSSA
+    options:
+      apps_cache_dir:
+        type: str
+        required: false
+        description: The download cache for release checksums and packages.
+      apps_required_cpu_flags:
+        type: list
+        elements: str
+        required: false
+        description: The CPU flags required by the pinned binaries.
+      apps_packages:
+        type: list
+        elements: dict
+        required: false
+        description: >-
+          The pinned apps: name, repository, release tag, package version,
+          asset filename, binary path and expected version command output.

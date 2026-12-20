@@ -1,14 +1,5 @@
 ---
-# The files this product creates outside a package. `dpkg --verify` sees a
-# changed conffile and says nothing about these; the audit verifies this
-# manifest, so editing `/etc/server`, a `server-*` script or a unit
-# drop-in by hand is detected on the next run.
-#
-# A path is OPTIONAL when a valid machine may not have it: GRUB's keymap when
-# the layout is empty, the one-time password marker after it was not used. A required path that is
-# missing fails the role: the manifest would otherwise be a shorter lie.
 integrity_paths:
-  # hardening
   - { path: "{{ hardening_sysctl_file }}" }
   - { path: /etc/modprobe.d/60-hardening.conf }
   - { path: "{{ hardening_sysctl_reapply_unit }}" }
@@ -22,7 +13,7 @@ integrity_paths:
   - { path: /etc/systemd/system/server-reboot-check.service }
   - { path: /etc/systemd/system/server-reboot-check.timer }
   - { path: /etc/systemd/coredump.conf.d/50-server.conf }
-  # plymouth
+  - { path: /etc/audit/auditd.conf }
   - { path: /etc/plymouth/plymouthd.conf }
   - { path: /usr/share/plymouth/themes/server/server.plymouth }
   - { path: /usr/share/plymouth/themes/server/server.script }
@@ -31,14 +22,11 @@ integrity_paths:
   - { path: /usr/share/plymouth/themes/server/debian.png }
   - { path: /usr/share/plymouth/themes/server/password_dot.png }
   - { path: /usr/share/plymouth/themes/server/password_field.png }
-  # branding
   - { path: /boot/grub/server-grub.png }
-  # performance
   - { path: "{{ performance_sysctl_file }}" }
   - { path: "{{ performance_network_sysctl_file }}" }
   - { path: "{{ performance_modules_load_file }}", optional: true }
   - { path: "{{ performance_tmpfiles_file }}" }
-  # security
   - { path: "{{ security_nftables_file }}" }
   - { path: "{{ security_nftables_failsafe_file }}" }
   - { path: "{{ security_nftables_failsafe_remove_file }}" }
@@ -48,28 +36,32 @@ integrity_paths:
   - { path: /usr/share/pam-configs/server-faillock-preauth }
   - { path: "/usr/share/pam-configs/server-pwhistory" }
   - { path: "{{ security_sudoers_logfile }}" }
-  # crypto
   - { path: "{{ crypto_sshd_file }}" }
   - { path: "{{ crypto_openssl_conf_dir }}/{{ crypto_openssl_policy_file }}", optional: true }
-  # journald, resolver
   - { path: "{{ journald_dropin_dir }}/{{ journald_dropin_name }}" }
   - { path: "{{ resolver_dropin }}" }
-  # network
   - { path: "{{ network_dir }}/{{ network_file }}" }
   - { path: "{{ network_switch_script }}" }
-  # shell
   - { path: "{{ shell_env_file }}" }
   - { path: "{{ shell_alias_file }}" }
   - { path: "{{ shell_motd_script }}" }
   - { path: "{{ shell_motd_uname_divert }}", optional: true }
-  # common
   - { path: /etc/profile.d/10-server-editor.sh }
-  # keyboard
+  - { path: /etc/aliases }
+  - { path: /etc/apt/listchanges.conf }
+  - { path: /etc/mailname }
+  - { path: /etc/exim4/update-exim4.conf.conf }
+  - { path: /etc/exim4/exim4.conf.localmacros }
+  - { path: /etc/systemd/system/exim4.service.d/10-mail.conf }
+  - { path: /etc/systemd/system/mail-failure@.service }
+  - { path: /usr/local/sbin/mail-failure.sh }
+  - { path: /etc/mail.rc }
+  - { path: /usr/local/sbin/mail-sendmail }
+  - { path: /etc/fail2ban/jail.d/50-server.local }
   - { path: "{{ keyboard_console_setup_dropin }}" }
   - { path: "{{ keyboard_vconsole_remove_service }}" }
   - { path: "{{ keyboard_grub_script }}", optional: true }
   - { path: "{{ keyboard_grub_keymap }}", optional: true }
-  # backup
   - { path: "{{ backup_password_file }}" }
   - { path: "{{ backup_backup_script }}" }
   - { path: "{{ backup_check_script }}" }
@@ -77,9 +69,7 @@ integrity_paths:
   - { path: /etc/systemd/system/server-backup.timer }
   - { path: /etc/systemd/system/server-backup-check.service }
   - { path: /etc/systemd/system/server-backup-check.timer }
-  # accounts
   - { path: "{{ accounts_password_expiry_marker }}", optional: true }
-  # integrity
   - { path: "{{ integrity_aide_config }}", optional: true }
   - { path: "{{ integrity_aide_check_script }}", optional: true }
   - { path: /etc/systemd/system/server-aide-check.service, optional: true }
@@ -100,3 +90,4 @@ integrity_aide_check: true
 integrity_aide_check_script: /usr/local/sbin/server-aide-check
 integrity_aide_check_on_calendar: "*-*-* 03:40:00"
 integrity_aide_distribution_timer: dailyaidecheck.timer
+integrity_aide_mail_recipient: root
