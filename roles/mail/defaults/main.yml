@@ -21,5 +21,7 @@ mail_mail_binary: /usr/bin/mail
 mail_mailrc_file: /etc/mail.rc
 mail_sendmail_wrapper: /usr/local/sbin/mail-sendmail
 mail_listchanges_config: /etc/apt/listchanges.conf
+mail_listchanges_email_address: root
 mail_failure_service: /etc/systemd/system/mail-failure@.service
 mail_failure_script: /usr/local/sbin/mail-failure.sh
+mail_failure_recipient: root

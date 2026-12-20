@@ -10,4 +10,4 @@ host="$(hostname -f 2>/dev/null || hostname)"
 summary="$(systemctl status --no-pager --full "$unit" 2>&1 || true)"
 summary="$(printf '%s\n' "$summary" | head -n 80 || true)"
 printf 'Unit %s failed on %s.\n\n%s\n' "$unit" "$host" "$summary" \
-  | {{ mail_mail_binary }} -s "[server] FAILED ${unit} on ${host}" root
+  | {{ mail_mail_binary }} -s "[server] FAILED ${unit} on ${host}" {{ mail_failure_recipient }}

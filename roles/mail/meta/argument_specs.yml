@@ -34,8 +34,8 @@ argument_specs:
         required: false
         description: >-
           A local account name for the root alias; empty writes no root line
-          and leaves mail in root's mailbox. Non-empty values are validated
-          before any write.
+          and leaves Debian's local mail4root address_file route. Non-empty
+          values are validated before any write.
       mail_mailname_file:
         type: str
         required: false
@@ -96,6 +96,10 @@ argument_specs:
         type: str
         required: false
         description: The apt-listchanges configuration file.
+      mail_listchanges_email_address:
+        type: str
+        required: false
+        description: The local recipient apt-listchanges mails (root alias by default).
       mail_failure_service:
         type: str
         required: false
@@ -104,3 +108,7 @@ argument_specs:
         type: str
         required: false
         description: The shared systemd failure-mail script.
+      mail_failure_recipient:
+        type: str
+        required: false
+        description: The local recipient the failure-mail script mails (root alias by default).

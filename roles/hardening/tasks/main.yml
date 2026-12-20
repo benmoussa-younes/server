@@ -815,8 +815,8 @@
   when: not ansible_check_mode
 
 - name: The product's disk monitor schedule is installed
-  ansible.builtin.copy:
-    src: smartd.conf
+  ansible.builtin.template:
+    src: smartd.conf.j2
     dest: "{{ hardening_smartd_conf }}"
     owner: root
     group: root

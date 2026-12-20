@@ -87,6 +87,7 @@ hardening_system_limits_file: /etc/systemd/system.conf.d/50-server.conf
 
 hardening_smartd_manage: false
 hardening_smartd_conf: /etc/smartd.conf
+hardening_smartd_mail_recipient: root
 
 hardening_smartd_unit_dropin_dir: /etc/systemd/system/smartmontools.service.d
 hardening_smartd_unit_dropin: "{{ hardening_smartd_unit_dropin_dir }}/10-server.conf"

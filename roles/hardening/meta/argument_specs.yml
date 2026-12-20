@@ -267,6 +267,10 @@ argument_specs:
         type: str
         required: false
         description: The smartd conffile the product declares when it owns it.
+      hardening_smartd_mail_recipient:
+        type: str
+        required: false
+        description: The local recipient smartd mails (root alias by default).
       hardening_smartd_unit_dropin_dir:
         type: str
         required: false

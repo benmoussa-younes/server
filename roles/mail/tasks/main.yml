@@ -207,7 +207,7 @@
   ansible.builtin.lineinfile:
     path: "{{ mail_listchanges_config }}"
     regexp: '^email_address='
-    line: "email_address=root"
+    line: "email_address={{ mail_listchanges_email_address }}"
     create: true
     owner: root
     group: root
@@ -422,7 +422,7 @@
   ansible.builtin.assert:
     that:
       - "'frontend=mail' in mail_listchanges_lines"
-      - "'email_address=root' in mail_listchanges_lines"
+      - "('email_address=' ~ mail_listchanges_email_address) in mail_listchanges_lines"
     fail_msg: >-
       {{ inventory_hostname }}: {{ mail_listchanges_config }} does not mail
       package changes locally.

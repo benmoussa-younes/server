@@ -42,6 +42,27 @@ argument_specs:
         description: >-
           Declares the daily check, its timer and its units. A host with the
           check disabled installs no engine and carries no policy.
+      integrity_aide_packages:
+        type: list
+        elements: str
+        required: false
+        description: The AIDE packages installed by the role.
+      integrity_aide_check_script:
+        type: str
+        required: false
+        description: The root-run check script path.
+      integrity_aide_check_on_calendar:
+        type: str
+        required: false
+        description: The daily check timer schedule.
+      integrity_aide_distribution_timer:
+        type: str
+        required: false
+        description: The Debian timer masked in favour of the product check.
+      integrity_aide_mail_recipient:
+        type: str
+        required: false
+        description: The local recipient AIDE reports mail (root alias by default).
       integrity_aide_config:
         type: str
         required: false

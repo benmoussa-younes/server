@@ -90,3 +90,4 @@ integrity_aide_check: true
 integrity_aide_check_script: /usr/local/sbin/server-aide-check
 integrity_aide_check_on_calendar: "*-*-* 03:40:00"
 integrity_aide_distribution_timer: dailyaidecheck.timer
+integrity_aide_mail_recipient: root
