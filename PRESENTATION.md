@@ -129,7 +129,7 @@ Keep a console path for the first run: the link moves only in
 ## Requirements
 
 - A target running Debian 13 (trixie), amd64; an unknown release is refused.
-- `ansible-core` 2.19 or later on the controller, with SSH access to the
+- `ansible-core` 2.19 to 2.22 on the controller, with SSH access to the
   target.
 - A privilege-escalation password: no managed account holds `NOPASSWD`.
 - The target's host key in the controller's `known_hosts`.

@@ -55,7 +55,7 @@ Out of scope:
 ## What the product does not do
 
 - It does not send telemetry.
-- It runs a local-only Exim transport for local root reports and never relays or sends remote mail.
+- It does not relay or send remote mail; its local-only Exim transport serves local root reports.
 - It does not reboot a machine silently.
 - It does not store a secret outside the site vault and the root-only files the
   roles create.
