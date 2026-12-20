@@ -153,11 +153,26 @@ if archive.exit_code != 0 {
     stop("git archive: {archive.standard_error.trim_whitespace()}")
 }
 
-let checksums = command_in(dist, "sha256sum", [collection_name, source_name])
-if checksums.exit_code != 0 {
-    stop("sha256sum: {checksums.standard_error.trim_whitespace()}")
+let mutable collection_sha = ""
+match filesystem.sha256_file(dist / collection_name) {
+    ok(digest) => {
+        collection_sha = digest
+    }
+    error(failure) => {
+        stop("cannot hash {collection_name}: {failure.kind}")
+    }
 }
-match filesystem.write_file_overwrite(checksums.standard_output, dist / "SHA256SUMS") {
+let mutable source_sha = ""
+match filesystem.sha256_file(dist / source_name) {
+    ok(digest) => {
+        source_sha = digest
+    }
+    error(failure) => {
+        stop("cannot hash {source_name}: {failure.kind}")
+    }
+}
+let checksum_text = "{collection_sha}  {collection_name}\n{source_sha}  {source_name}\n"
+match filesystem.write_file_overwrite(checksum_text, dist / "SHA256SUMS") {
     ok(_) => {}
     error(failure) => {
         stop("cannot write SHA256SUMS: {failure.kind}")

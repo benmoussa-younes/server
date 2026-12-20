@@ -1,11 +1,4 @@
 #!/usr/bin/scripts run
-# verify-release.scs — check the assets `release.scs` built.
-#
-#   scripts run tools/scripts/binaries/verify-release.scs
-#   scripts run tools/scripts/binaries/verify-release.scs <directory>
-#
-# It checks the checksums, the collection archive and the source archive. It
-# writes nothing and ends with exactly one VERDICT line.
 
 import "../modules/verdict.scs" as verdict
 import "../modules/repo.scs" as repo
@@ -77,16 +70,31 @@ for name in [collection_name, source_name, "SHA256SUMS"] {
 }
 
 if filesystem.path_exists(directory / "SHA256SUMS") {
-    match process.run(process.request("sha256sum", ["-c", "SHA256SUMS"]).with_working_directory(directory)) {
-        ok(completed) => {
-            for problem in note(completed.exit_code == 0, "checksums", completed.standard_error.trim_whitespace()) {
-                failures.append(problem)
+    let mutable sums_text = ""
+    match filesystem.read_file(directory / "SHA256SUMS") {
+        ok(content) => {
+            sums_text = content
+        }
+        error(_failure) => {}
+    }
+    let checksum_assets = [collection_name, source_name]
+    for asset_name in checksum_assets {
+        let mutable expected_hash = ""
+        for line in sums_text.lines() {
+            let parts = line.trim_whitespace().split(" ")
+            if parts.length() > 0 and parts.get_at_index(parts.length() - 1).value_or("") == asset_name {
+                expected_hash = parts.get_at_index(0).value_or("")
             }
         }
-        error(failure) => {
-            for problem in note(false, "checksums", "cannot run sha256sum: {failure.kind}") {
-                failures.append(problem)
+        let mutable actual_hash = ""
+        match filesystem.sha256_file(directory / asset_name) {
+            ok(digest) => {
+                actual_hash = digest
             }
+            error(_failure) => {}
+        }
+        for problem in note(expected_hash.length() == 64 and expected_hash == actual_hash, "checksum " + asset_name, expected_hash + " != " + actual_hash) {
+            failures.append(problem)
         }
     }
 }
