@@ -33,7 +33,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `common_unattended_mail_report` to `on-change`; the unattended-upgrades
   template renders both.
 - `hardening`: auditd declares `space_left_action = email` and
-  `action_mail_acct = root` with a readback.
+  `action_mail_acct = root` with a readback; a kernel setting that diverged
+  from the declaration is re-applied with `sysctl --system` before the readback
+  (idempotent when nothing diverged), and smartd's local recipient is
+  `hardening_smartd_mail_recipient`.
+- `mail` and `integrity`: local report recipients
+  (`mail_listchanges_email_address`, `mail_failure_recipient`,
+  `integrity_aide_mail_recipient`) are declared variables defaulting to the
+  root alias, and `integrity` declares every default in
+  `meta/argument_specs.yml`.
 - `docs`: the role catalog, README, presentation and security policy describe
   local mail, fail2ban, scoped integrity mail and default apps; the "No MTA"
   wording is retired.
