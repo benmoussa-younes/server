@@ -35,6 +35,8 @@
       tags: [mail]
     - role: fail2ban
       tags: [fail2ban]
+    - role: apps
+      tags: [apps]
     - role: crypto
       tags: [crypto]
     - role: backup

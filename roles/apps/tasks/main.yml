@@ -1,0 +1,31 @@
+---
+- name: The CPU flags are read
+  ansible.builtin.command:
+    argv: [/usr/bin/grep, -m1, "^flags", /proc/cpuinfo]
+  register: apps_cpu_flags
+  changed_when: false
+  check_mode: false
+
+- name: The host meets the x86-64-v3 CPU floor
+  ansible.builtin.assert:
+    that:
+      - item in apps_cpu_flags.stdout.split()
+    fail_msg: >-
+      {{ inventory_hostname }} lacks the CPU flag {{ item }} required by the
+      pinned Native AOT app binaries.
+  loop: "{{ apps_required_cpu_flags }}"
+
+- name: The app download cache exists
+  ansible.builtin.file:
+    path: "{{ apps_cache_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The pinned apps are installed
+  ansible.builtin.include_tasks: app.yml
+  loop: "{{ apps_packages }}"
+  loop_control:
+    loop_var: app
+    label: "{{ app.name }}"
