@@ -4,8 +4,9 @@ One role per concern of the **machine base**. A role carries no README of its
 own; its contract is its variables and its `meta/argument_specs.yml`.
 
 The product is the base machine: a freshly installed Debian becomes a
-hardened, identified, network-configured host. Services are **not** part of this
-product; a site that declares them assembles them from its own roles.
+hardened, identified, network-configured host. Application services are **not**
+part of this product (the base owns its local mail transport and fail2ban
+daemon); a site that declares them assembles them from its own roles.
 
 | Role | Purpose | Key variables |
 |---|---|---|

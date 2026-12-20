@@ -121,19 +121,25 @@
   when: not ansible_check_mode
 
 - name: The effective sshd ignore list matches the declared sources
+  vars:
+    fail2ban_actual_ignoreip: >-
+      {{ fail2ban_effective_ignoreip.stdout.splitlines()
+         | map('regex_replace', '^[|`]- +', '')
+         | select('match', '^[0-9a-fA-F:.]+(/[0-9]+)?$')
+         | list | unique | sort }}
+    fail2ban_expected_ignoreip: >-
+      {{ (['127.0.0.0/8', '::1']
+          + (security_ssh_sources | default([]) | list))
+         | unique | sort }}
   ansible.builtin.assert:
     that:
       - fail2ban_effective_ignoreip.rc == 0
-      - "'127.0.0.' in fail2ban_effective_ignoreip.stdout"
-      - "'::1' in fail2ban_effective_ignoreip.stdout"
       - "'[' not in fail2ban_effective_ignoreip.stdout"
-      - >-
-        (security_ssh_sources | default([]) | list
-         | difference(fail2ban_effective_ignoreip.stdout.split())
-         | length) == 0
+      - fail2ban_actual_ignoreip == fail2ban_expected_ignoreip
     fail_msg: >-
-      {{ inventory_hostname }}: fail2ban does not report the declared sshd
-      ignore sources: {{ fail2ban_effective_ignoreip.stdout | default('') }}
+      {{ inventory_hostname }}: fail2ban reports {{ fail2ban_actual_ignoreip }},
+      not the declared sshd ignore sources {{ fail2ban_expected_ignoreip }}:
+      {{ fail2ban_effective_ignoreip.stdout | default('') }}
   when: not ansible_check_mode
 
 - name: The product firewall table is read after fail2ban starts

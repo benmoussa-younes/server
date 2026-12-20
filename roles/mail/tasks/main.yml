@@ -18,6 +18,39 @@
          or ((mail_ipv6_loopback_value.content | default('MQo=') | b64decode | trim) == '1')
          else '127.0.0.1 ; ::1' }}
 
+- name: A declared root alias is a safe local account
+  ansible.builtin.assert:
+    that:
+      - mail_root_alias is string
+      - mail_root_alias == mail_root_alias | trim
+      - "mail_root_alias is match('^[A-Za-z_][A-Za-z0-9_-]{0,31}$')"
+      - >-
+        (mail_root_alias | list
+         | intersect([' ', '\t', '\n', '\r', '@', '|', '/', ':', ',', '#'])
+         | length) == 0
+    fail_msg: >-
+      mail_root_alias must be a plain local account name
+      (^[A-Za-z_][A-Za-z0-9_-]{0,31}$), never an address, alias file, pipe,
+      include or recipient list.
+  when: mail_root_alias | length > 0
+
+- name: The declared root alias exists locally
+  ansible.builtin.command:
+    argv: [getent, passwd, "{{ mail_root_alias }}"]
+  register: mail_root_alias_lookup
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: mail_root_alias | length > 0
+
+- name: The declared root alias is a local account
+  ansible.builtin.assert:
+    that:
+      - mail_root_alias_lookup.rc == 0
+    fail_msg: >-
+      mail_root_alias must name an existing local account.
+  when: mail_root_alias | length > 0
+
 - name: The mail packages are installed
   ansible.builtin.apt:
     name: "{{ mail_packages }}"
@@ -112,39 +145,6 @@
     - Reload systemd
     - Restart exim4
   when: not ansible_check_mode or (mail_exim_dropin_directory.stat.exists | default(false))
-
-- name: A declared root alias is a safe local account
-  ansible.builtin.assert:
-    that:
-      - mail_root_alias is string
-      - mail_root_alias == mail_root_alias | trim
-      - "mail_root_alias is match('^[A-Za-z_][A-Za-z0-9_-]{0,31}$')"
-      - >-
-        (mail_root_alias | list
-         | intersect([' ', '\t', '\n', '\r', '@', '|', '/', ':', ',', '#'])
-         | length) == 0
-    fail_msg: >-
-      mail_root_alias must be a plain local account name
-      (^[A-Za-z_][A-Za-z0-9_-]{0,31}$), never an address, alias file, pipe,
-      include or recipient list.
-  when: mail_root_alias | length > 0
-
-- name: The declared root alias exists locally
-  ansible.builtin.command:
-    argv: [getent, passwd, "{{ mail_root_alias }}"]
-  register: mail_root_alias_lookup
-  changed_when: false
-  failed_when: false
-  check_mode: false
-  when: mail_root_alias | length > 0
-
-- name: The declared root alias is a local account
-  ansible.builtin.assert:
-    that:
-      - mail_root_alias_lookup.rc == 0
-    fail_msg: >-
-      mail_root_alias must name an existing local account.
-  when: mail_root_alias | length > 0
 
 - name: The aliases file exists with its declared mode
   ansible.builtin.file:
@@ -400,9 +400,11 @@
       - mail_root_route.rc == 0
       - "'nonlocal' not in mail_root_route.stdout"
       - >-
-        ('transport = mail_spool' in mail_root_route.stdout)
-        or (('transport = address_file' in mail_root_route.stdout)
-            and ('/var/mail/' in mail_root_route.stdout))
+        ('local_user' in mail_root_route.stdout
+         and 'mail_spool' in mail_root_route.stdout)
+        if mail_root_alias | length > 0
+        else (('transport = address_file' in mail_root_route.stdout)
+              and ('/var/mail/' in mail_root_route.stdout))
     fail_msg: >-
       {{ inventory_hostname }}: root mail does not resolve locally:
       {{ mail_root_route.stdout }} {{ mail_root_route.stderr }}
