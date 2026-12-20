@@ -66,6 +66,29 @@ function resolve_galaxy_python() -> string {
             return candidate.to_string()
         }
     }
+    match filesystem.read_file_bounded(real, 4096) {
+        ok(content) => {
+            let first = content.lines().get_at_index(0).value_or("")
+            if first.starts_with("#!") {
+                let shebang_program = first.replace("#!", "").trim_whitespace().split(" ").get_at_index(0).value_or("")
+                if shebang_program.length() > 0 {
+                    let shebang_path = shebang_program.to_path()
+                    let mutable shebang_real = shebang_path
+                    match filesystem.get_real_path(shebang_path) {
+                        ok(found) => {
+                            shebang_real = found
+                        }
+                        error(_failure) => {}
+                    }
+                    let candidate = shebang_path.parent() / shebang_real.base_name()
+                    if filesystem.path_exists(candidate) {
+                        return candidate.to_string()
+                    }
+                }
+            }
+        }
+        error(_failure) => {}
+    }
     return ""
 }
 
