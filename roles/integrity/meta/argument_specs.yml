@@ -14,8 +14,10 @@ argument_specs:
         `integrity_aide_extra_paths`) and runs the daily check against it. The
         database is rebuilt at the tail of a converge when it is missing or
         when the host differs from it, so the daily check only reports a change
-        made outside a converge. Debian's whole-filesystem policy is not used:
-        its paths change on their own on a live host.
+        made outside a converge. The check also covers the mail, auditd and
+        fail2ban files the product owns and mails local root on changes or
+        errors. Debian's whole-filesystem policy is not used: its paths change
+        on their own on a live host.
     author: Younes BENMOUSSA
     options:
       integrity_paths:

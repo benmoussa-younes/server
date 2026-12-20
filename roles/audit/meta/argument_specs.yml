@@ -87,6 +87,46 @@ argument_specs:
         type: str
         required: false
         description: The unit that must be active for the daily integrity check.
+      audit_aide_check_script:
+        type: str
+        required: false
+        description: The product integrity check script and its mail path.
+      audit_exim_service:
+        type: str
+        required: false
+        description: The Exim systemd service to measure.
+      audit_exim_binary:
+        type: str
+        required: false
+        description: The Exim binary used for the root route check.
+      audit_exim_config_file:
+        type: str
+        required: false
+        description: The local Exim configuration file.
+      audit_mail_binary:
+        type: str
+        required: false
+        description: The local mail binary the product provides.
+      audit_fail2ban_service:
+        type: str
+        required: false
+        description: The fail2ban systemd service.
+      audit_fail2ban_jail:
+        type: str
+        required: false
+        description: The sshd fail2ban jail.
+      audit_audit_conf:
+        type: str
+        required: false
+        description: The auditd configuration carrying capacity mail keys.
+      audit_expected_audit_space_left_action:
+        type: str
+        required: false
+        description: The auditd low-space action expected.
+      audit_expected_audit_mail_acct:
+        type: str
+        required: false
+        description: The auditd mail account expected.
       audit_expected_requiredrsasize:
         type: int
         required: false
