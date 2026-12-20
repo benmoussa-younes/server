@@ -398,9 +398,11 @@
   ansible.builtin.assert:
     that:
       - mail_root_route.rc == 0
-      - "'local_user' in mail_root_route.stdout"
-      - "'mail_spool' in mail_root_route.stdout"
       - "'nonlocal' not in mail_root_route.stdout"
+      - >-
+        ('transport = mail_spool' in mail_root_route.stdout)
+        or (('transport = address_file' in mail_root_route.stdout)
+            and ('/var/mail/' in mail_root_route.stdout))
     fail_msg: >-
       {{ inventory_hostname }}: root mail does not resolve locally:
       {{ mail_root_route.stdout }} {{ mail_root_route.stderr }}

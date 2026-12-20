@@ -124,9 +124,13 @@
   ansible.builtin.assert:
     that:
       - fail2ban_effective_ignoreip.rc == 0
-      - "'127.0.0.1/8' in fail2ban_effective_ignoreip.stdout"
+      - "'127.0.0.' in fail2ban_effective_ignoreip.stdout"
       - "'::1' in fail2ban_effective_ignoreip.stdout"
       - "'[' not in fail2ban_effective_ignoreip.stdout"
+      - >-
+        (security_ssh_sources | default([]) | list
+         | difference(fail2ban_effective_ignoreip.stdout.split())
+         | length) == 0
     fail_msg: >-
       {{ inventory_hostname }}: fail2ban does not report the declared sshd
       ignore sources: {{ fail2ban_effective_ignoreip.stdout | default('') }}

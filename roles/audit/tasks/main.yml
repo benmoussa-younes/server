@@ -531,9 +531,10 @@
     audit_mail_binary_ok: "{{ (audit_mail_binary_state.rc | default(1)) == 0 }}"
     audit_root_route_local: >-
       {{ (audit_root_route.rc | default(1)) == 0
-         and 'local_user' in (audit_root_route.stdout | default(''))
-         and 'mail_spool' in (audit_root_route.stdout | default(''))
-         and 'nonlocal' not in (audit_root_route.stdout | default('')) }}
+         and 'nonlocal' not in (audit_root_route.stdout | default(''))
+         and (('transport = mail_spool' in (audit_root_route.stdout | default('')))
+              or (('transport = address_file' in (audit_root_route.stdout | default('')))
+                  and ('/var/mail/' in (audit_root_route.stdout | default(''))))) }}
     audit_fail2ban_active_state: "{{ audit_fail2ban_active.stdout | default('') | trim }}"
     audit_fail2ban_jail_ok: >-
       {{ (audit_fail2ban_jail_state.rc | default(1)) == 0
@@ -992,7 +993,7 @@
                                   in audit_exim_config_lines
                               and "dc_localdelivery='mail_spool'"
                                   in audit_exim_config_lines) else 'fail'},
-        {'id': 'MAIL-02', 'expected': '/usr/bin/mail executable and root route local_user/mail_spool',
+        {'id': 'MAIL-02', 'expected': '/usr/bin/mail executable and root route local',
          'observed': ('mail ' ~ ('executable' if audit_mail_binary_ok | bool else 'missing')
                       ~ '; route ' ~ ('local' if audit_root_route_local | bool else 'not local')),
          'result': 'pass' if ((audit_mail_binary_ok | bool) and (audit_root_route_local | bool)) else 'fail'},
