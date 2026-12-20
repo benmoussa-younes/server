@@ -1,16 +1,4 @@
 #!/usr/bin/scripts run
-# release.scs — build the release assets from a signed tag.
-#
-#   scripts run tools/scripts/binaries/release.scs
-#   scripts run tools/scripts/binaries/release.scs --sign
-#   RELEASE_GPG_KEY=<fingerprint> scripts run ... --sign
-#
-# The tag is a release-manager decision, not a side effect of this script:
-#
-#   git tag -s "v$(cat VERSION)" -m "Server Edition $(cat VERSION)"
-#
-# The script refuses an unclean tree, a missing tag, an unsigned tag or a tag
-# that is not `v<VERSION>`. It writes only under `dist/`.
 
 import "../modules/repo.scs" as repo
 import "../modules/verdict.scs" as verdict
@@ -54,6 +42,31 @@ function command_in(directory: path, program: string, arguments: list<string>) -
             process.exit_with_code(1)
         }
     }
+}
+
+function resolve_galaxy_python() -> string {
+    let galaxy = match process.find_program_path("ansible-galaxy") {
+        ok(found) => found
+        error(_failure) => {
+            return ""
+        }
+    }
+    let mutable real = galaxy
+    match filesystem.get_real_path(galaxy) {
+        ok(found) => {
+            real = found
+        }
+        error(_failure) => {}
+    }
+    let parent = real.parent()
+    let candidates = ["python3.13", "python3.12", "python3.11", "python3.10"]
+    for candidate_name in candidates {
+        let candidate = parent / candidate_name
+        if filesystem.path_exists(candidate) {
+            return candidate.to_string()
+        }
+    }
+    return ""
 }
 
 let mutable version = ""
@@ -103,7 +116,11 @@ let name = "server"
 let collection_name = "{namespace}-{name}-{version}.tar.gz"
 let source_name = "{name}-{version}-src.tar.gz"
 
-let build = command(root, "ansible-galaxy", ["collection", "build", "--output-path", dist.to_string()])
+let galaxy_python = resolve_galaxy_python()
+if galaxy_python.length() == 0 {
+    stop("cannot locate the ansible-galaxy Python interpreter")
+}
+let build = command(root, galaxy_python, ["-m", "ansible.cli.galaxy", "collection", "build", "--output-path", dist.to_string()])
 if build.exit_code != 0 {
     stop("ansible-galaxy collection build: {build.standard_error.trim_whitespace()}")
 }
