@@ -1,0 +1,168 @@
+---
+- name: The fail2ban packages are installed
+  ansible.builtin.apt:
+    name: "{{ fail2ban_packages }}"
+    state: present
+    install_recommends: false
+    cache_valid_time: 3600
+  notify: Restart fail2ban
+
+- name: The fail2ban jail directory is inspected
+  ansible.builtin.stat:
+    path: "{{ fail2ban_config_dir }}"
+  register: fail2ban_config_directory
+
+- name: The fail2ban jail directory exists
+  ansible.builtin.file:
+    path: "{{ fail2ban_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The fail2ban policy is declared
+  ansible.builtin.template:
+    src: 50-server.local.j2
+    dest: "{{ fail2ban_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+  when: not ansible_check_mode or (fail2ban_config_directory.stat.exists | default(false))
+
+- name: The fail2ban handlers are applied
+  ansible.builtin.meta: flush_handlers
+
+- name: The fail2ban service is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ fail2ban_service }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: The fail2ban policy is read back
+  ansible.builtin.slurp:
+    src: "{{ fail2ban_config_file }}"
+  register: fail2ban_config_read
+  when: not ansible_check_mode
+
+- name: The fail2ban policy carries the declared values
+  vars:
+    fail2ban_lines: "{{ (fail2ban_config_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - "('ignoreip = ' ~ fail2ban_ignoreip) in fail2ban_lines"
+      - "'[' not in (fail2ban_lines | select('match', '^ignoreip = ') | list | first | default(''))"
+      - "('bantime = ' ~ fail2ban_bantime) in fail2ban_lines"
+      - "('findtime = ' ~ fail2ban_findtime) in fail2ban_lines"
+      - "('maxretry = ' ~ (fail2ban_maxretry | string)) in fail2ban_lines"
+      - "('destemail = ' ~ fail2ban_destemail) in fail2ban_lines"
+      - "('sender = ' ~ fail2ban_sender) in fail2ban_lines"
+      - "('mta = ' ~ fail2ban_mta) in fail2ban_lines"
+      - "('action = ' ~ fail2ban_action) in fail2ban_lines"
+      - "('banaction = ' ~ fail2ban_banaction) in fail2ban_lines"
+      - "('banaction_allports = ' ~ fail2ban_banaction_allports) in fail2ban_lines"
+      - "'enabled = true' in fail2ban_lines"
+      - "('backend = ' ~ fail2ban_backend) in fail2ban_lines"
+      - "('journalmatch = ' ~ fail2ban_journalmatch) in fail2ban_lines"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ fail2ban_config_file }} does not carry the
+      declared fail2ban policy.
+  when: not ansible_check_mode
+
+- name: The fail2ban service state is read
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ fail2ban_service }}"]
+  register: fail2ban_active
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The fail2ban service enablement is read
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ fail2ban_service }}"]
+  register: fail2ban_enabled
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The fail2ban sshd jail is read
+  ansible.builtin.command:
+    argv: [fail2ban-client, status, sshd]
+  register: fail2ban_jail_status
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The fail2ban sshd jail is active
+  ansible.builtin.assert:
+    that:
+      - fail2ban_active.stdout | trim == "active"
+      - fail2ban_enabled.stdout | trim == "enabled"
+      - fail2ban_jail_status.rc == 0
+      - "'Status for the jail: sshd' in fail2ban_jail_status.stdout"
+    fail_msg: >-
+      {{ inventory_hostname }}: fail2ban is
+      {{ fail2ban_active.stdout | default('missing') }} /
+      {{ fail2ban_enabled.stdout | default('missing') }}, sshd jail:
+      {{ fail2ban_jail_status.stdout | default(fail2ban_jail_status.stderr | default('missing')) }}
+  when: not ansible_check_mode
+
+- name: The effective sshd ignore list is read
+  ansible.builtin.command:
+    argv: [fail2ban-client, get, sshd, ignoreip]
+  register: fail2ban_effective_ignoreip
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The effective sshd ignore list matches the declared sources
+  ansible.builtin.assert:
+    that:
+      - fail2ban_effective_ignoreip.rc == 0
+      - "'127.0.0.1/8' in fail2ban_effective_ignoreip.stdout"
+      - "'::1' in fail2ban_effective_ignoreip.stdout"
+      - "'[' not in fail2ban_effective_ignoreip.stdout"
+    fail_msg: >-
+      {{ inventory_hostname }}: fail2ban does not report the declared sshd
+      ignore sources: {{ fail2ban_effective_ignoreip.stdout | default('') }}
+  when: not ansible_check_mode
+
+- name: The product firewall table is read after fail2ban starts
+  ansible.builtin.command:
+    argv: [/usr/sbin/nft, list, table, inet, "{{ fail2ban_firewall_table }}"]
+  register: fail2ban_product_table
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The nftables tables are listed
+  ansible.builtin.command:
+    argv: [/usr/sbin/nft, list, tables]
+  register: fail2ban_nft_tables
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The fail2ban tables are separate from the product table
+  ansible.builtin.assert:
+    that:
+      - fail2ban_product_table.rc == 0
+      - "('table inet ' ~ fail2ban_firewall_table) in fail2ban_product_table.stdout"
+      - fail2ban_nft_tables.rc == 0
+      - >-
+        (fail2ban_nft_tables.stdout_lines
+         | select('search', 'f2b')
+         | reject('equalto', 'table inet f2b-table')
+         | list | length) == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: the product table
+      {{ fail2ban_firewall_table }} is not intact or fail2ban owns another
+      table: {{ fail2ban_nft_tables.stdout | default('') }}
+  when: not ansible_check_mode

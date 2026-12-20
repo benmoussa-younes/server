@@ -1,0 +1,81 @@
+---
+argument_specs:
+  main:
+    short_description: fail2ban sshd jail over the product firewall.
+    description:
+      - >-
+        Installs fail2ban and whois, declares the sshd jail with the systemd
+        backend and the nftables banning actions, joins the declared SSH
+        sources into the ignore list, and mails bans to local root through the
+        product mail transport.
+    author: Younes BENMOUSSA
+    options:
+      fail2ban_packages:
+        type: list
+        elements: str
+        required: false
+        description: The fail2ban and whois packages.
+      fail2ban_config_dir:
+        type: str
+        required: false
+        description: The fail2ban jail.d drop-in directory.
+      fail2ban_config_file:
+        type: str
+        required: false
+        description: The product jail drop-in.
+      fail2ban_service:
+        type: str
+        required: false
+        description: The fail2ban systemd service.
+      fail2ban_ignoreip:
+        type: str
+        required: false
+        description: The addresses fail2ban never bans, joined by spaces.
+      fail2ban_bantime:
+        type: str
+        required: false
+        description: The default ban duration.
+      fail2ban_findtime:
+        type: str
+        required: false
+        description: The failure counting window.
+      fail2ban_maxretry:
+        type: int
+        required: false
+        description: The failures before a ban.
+      fail2ban_destemail:
+        type: str
+        required: false
+        description: The local notification recipient.
+      fail2ban_sender:
+        type: str
+        required: false
+        description: The notification sender address.
+      fail2ban_mta:
+        type: str
+        required: false
+        description: The mail action mode.
+      fail2ban_action:
+        type: str
+        required: false
+        description: The action with local mail notification.
+      fail2ban_banaction:
+        type: str
+        required: false
+        description: The nftables banning action.
+      fail2ban_banaction_allports:
+        type: str
+        required: false
+        description: The nftables all-ports banning action.
+      fail2ban_backend:
+        type: str
+        required: false
+        description: The journal backend.
+      fail2ban_journalmatch:
+        type: str
+        required: false
+        description: The journal filter for the sshd jail.
+      fail2ban_firewall_table:
+        type: str
+        required: false
+        description: The product nftables table name.

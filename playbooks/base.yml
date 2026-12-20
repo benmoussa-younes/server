@@ -33,6 +33,8 @@
       tags: [security]
     - role: mail
       tags: [mail]
+    - role: fail2ban
+      tags: [fail2ban]
     - role: crypto
       tags: [crypto]
     - role: backup
