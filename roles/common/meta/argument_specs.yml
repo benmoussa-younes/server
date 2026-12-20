@@ -35,6 +35,14 @@ argument_specs:
         type: bool
         required: false
         description: Whether an unattended upgrade may reboot the host (false).
+      common_unattended_mail:
+        type: str
+        required: false
+        description: The local recipient for unattended-upgrades reports.
+      common_unattended_mail_report:
+        type: str
+        required: false
+        description: When unattended-upgrades mails a report (on-change).
       common_auto_upgrades_file:
         type: str
         required: false

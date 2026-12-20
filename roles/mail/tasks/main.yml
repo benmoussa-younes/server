@@ -1,0 +1,454 @@
+---
+- name: The IPv6 loopback state is inspected
+  ansible.builtin.stat:
+    path: /proc/sys/net/ipv6/conf/lo/disable_ipv6
+  register: mail_ipv6_loopback
+
+- name: The IPv6 loopback state is read
+  ansible.builtin.slurp:
+    src: /proc/sys/net/ipv6/conf/lo/disable_ipv6
+  register: mail_ipv6_loopback_value
+  when: mail_ipv6_loopback.stat.exists
+
+- name: The Exim loopback interfaces are derived
+  ansible.builtin.set_fact:
+    mail_local_interfaces: >-
+      {{ '127.0.0.1'
+         if (not mail_ipv6_loopback.stat.exists)
+         or ((mail_ipv6_loopback_value.content | default('MQo=') | b64decode | trim) == '1')
+         else '127.0.0.1 ; ::1' }}
+
+- name: The mail packages are installed
+  ansible.builtin.apt:
+    name: "{{ mail_packages }}"
+    state: present
+    install_recommends: false
+    cache_valid_time: 3600
+  notify:
+    - Reload systemd
+    - Rebuild the Exim configuration
+
+- name: The mailname is declared
+  ansible.builtin.copy:
+    content: "{{ mail_mailname }}\n"
+    dest: "{{ mail_mailname_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Rebuild the Exim configuration
+
+- name: The synchronous sendmail wrapper is declared
+  ansible.builtin.template:
+    src: mail-sendmail.sh.j2
+    dest: "{{ mail_sendmail_wrapper }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The mail client delivery mode is declared
+  ansible.builtin.lineinfile:
+    path: "{{ mail_mailrc_file }}"
+    regexp: '^\s*set\s+sendmail\s*='
+    line: "set sendmail={{ mail_sendmail_wrapper }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: The Exim configuration directory is inspected
+  ansible.builtin.stat:
+    path: "{{ mail_exim_config_dir }}"
+  register: mail_exim_directory
+
+- name: The Exim configuration directory exists
+  ansible.builtin.file:
+    path: "{{ mail_exim_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The Exim configuration is declared
+  ansible.builtin.template:
+    src: update-exim4.conf.conf.j2
+    dest: "{{ mail_exim_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Rebuild the Exim configuration
+  when: not ansible_check_mode or (mail_exim_directory.stat.exists | default(false))
+
+- name: The Exim TLS advertisement is disabled
+  ansible.builtin.template:
+    src: exim4.conf.localmacros.j2
+    dest: "{{ mail_exim_localmacros_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Rebuild the Exim configuration
+  when: not ansible_check_mode or (mail_exim_directory.stat.exists | default(false))
+
+- name: The Exim service drop-in directory is inspected
+  ansible.builtin.stat:
+    path: "{{ mail_exim_dropin_dir }}"
+  register: mail_exim_dropin_directory
+
+- name: The Exim service drop-in directory exists
+  ansible.builtin.file:
+    path: "{{ mail_exim_dropin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The Exim service hardening is declared
+  ansible.builtin.template:
+    src: exim4-service-dropin.conf.j2
+    dest: "{{ mail_exim_dropin_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart exim4
+  when: not ansible_check_mode or (mail_exim_dropin_directory.stat.exists | default(false))
+
+- name: A declared root alias is a safe local account
+  ansible.builtin.assert:
+    that:
+      - mail_root_alias is string
+      - mail_root_alias == mail_root_alias | trim
+      - "mail_root_alias is match('^[A-Za-z_][A-Za-z0-9_-]{0,31}$')"
+      - >-
+        (mail_root_alias | list
+         | intersect([' ', '\t', '\n', '\r', '@', '|', '/', ':', ',', '#'])
+         | length) == 0
+    fail_msg: >-
+      mail_root_alias must be a plain local account name
+      (^[A-Za-z_][A-Za-z0-9_-]{0,31}$), never an address, alias file, pipe,
+      include or recipient list.
+  when: mail_root_alias | length > 0
+
+- name: The declared root alias exists locally
+  ansible.builtin.command:
+    argv: [getent, passwd, "{{ mail_root_alias }}"]
+  register: mail_root_alias_lookup
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: mail_root_alias | length > 0
+
+- name: The declared root alias is a local account
+  ansible.builtin.assert:
+    that:
+      - mail_root_alias_lookup.rc == 0
+    fail_msg: >-
+      mail_root_alias must name an existing local account.
+  when: mail_root_alias | length > 0
+
+- name: The aliases file exists with its declared mode
+  ansible.builtin.file:
+    path: "{{ mail_aliases_file }}"
+    state: touch
+    owner: root
+    group: root
+    mode: "0644"
+    access_time: preserve
+    modification_time: preserve
+
+- name: The root alias is declared
+  ansible.builtin.lineinfile:
+    path: "{{ mail_aliases_file }}"
+    regexp: '^root\s*:'
+    line: "root: {{ mail_root_alias }}"
+    state: present
+    owner: root
+    group: root
+    mode: "0644"
+  register: mail_root_alias_line
+  when: mail_root_alias | length > 0
+
+- name: The undeclared root alias is removed
+  ansible.builtin.lineinfile:
+    path: "{{ mail_aliases_file }}"
+    regexp: '^root\s*:'
+    state: absent
+    owner: root
+    group: root
+    mode: "0644"
+  register: mail_root_alias_absent
+  when: mail_root_alias | length == 0
+
+- name: The mail alias database tool is inspected
+  ansible.builtin.stat:
+    path: "{{ mail_newaliases_binary }}"
+  register: mail_newaliases_state
+
+- name: The mail alias database is updated
+  ansible.builtin.command:
+    argv: ["{{ mail_newaliases_binary }}"]
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - (mail_root_alias_line.changed | default(false)) or (mail_root_alias_absent.changed | default(false))
+    - mail_newaliases_state.stat.exists | default(false)
+
+- name: The apt-listchanges mail frontend is declared
+  ansible.builtin.lineinfile:
+    path: "{{ mail_listchanges_config }}"
+    regexp: '^frontend='
+    line: "frontend=mail"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: The apt-listchanges recipient stays local
+  ansible.builtin.lineinfile:
+    path: "{{ mail_listchanges_config }}"
+    regexp: '^email_address='
+    line: "email_address=root"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: The failure mail script is declared
+  ansible.builtin.template:
+    src: mail-failure.sh.j2
+    dest: "{{ mail_failure_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The failure mail unit is declared
+  ansible.builtin.template:
+    src: mail-failure@.service.j2
+    dest: "{{ mail_failure_service }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: The Exim service is unmasked
+  ansible.builtin.systemd_service:
+    name: "{{ mail_exim_service }}"
+    masked: false
+  when: not ansible_check_mode
+
+- name: The mail handlers are applied
+  ansible.builtin.meta: flush_handlers
+
+- name: The Exim service is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ mail_exim_service }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: The mail client configuration is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_mailrc_file }}"
+  register: mail_mailrc_read
+  when: not ansible_check_mode
+
+- name: The mail client delivers synchronously to the local Exim
+  vars:
+    mail_mailrc_lines: "{{ (mail_mailrc_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - "'set sendmail={{ mail_sendmail_wrapper }}' in mail_mailrc_lines"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_mailrc_file }} does not route
+      bsd-mailx through {{ mail_sendmail_wrapper }}.
+  when: not ansible_check_mode
+
+- name: The Exim configuration is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_exim_config_file }}"
+  register: mail_exim_config_read
+  when: not ansible_check_mode
+
+- name: The Exim transport stays local
+  vars:
+    mail_exim_lines: "{{ (mail_exim_config_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - >-
+        (mail_exim_lines | select('equalto', "dc_eximconfig_configtype='local'")
+        | list | length) == 1
+      - >-
+        (mail_exim_lines | select('equalto', "dc_smarthost=''")
+        | list | length) == 1
+      - >-
+        (mail_exim_lines | select('equalto', "dc_relay_nets=''")
+        | list | length) == 1
+      - >-
+        (mail_exim_lines | select('equalto', "dc_relay_domains=''")
+        | list | length) == 1
+      - >-
+        (mail_exim_lines | select('equalto',
+        "dc_local_interfaces='" ~ mail_local_interfaces ~ "'")
+        | list | length) == 1
+      - >-
+        (mail_exim_lines | select('equalto', "dc_localdelivery='mail_spool'")
+        | list | length) == 1
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_exim_config_file }} is not the
+      declared local-only Exim configuration.
+  when: not ansible_check_mode
+
+- name: The Exim TLS configuration is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_exim_localmacros_file }}"
+  register: mail_exim_localmacros_read
+  when: not ansible_check_mode
+
+- name: The Exim TLS advertisement is disabled
+  vars:
+    mail_localmacros_lines: "{{ (mail_exim_localmacros_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - "'MAIN_TLS_ADVERTISE_HOSTS =' in mail_localmacros_lines"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_exim_localmacros_file }} does not
+      disable TLS advertisement.
+  when: not ansible_check_mode
+
+- name: The Exim service hardening is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_exim_dropin_file }}"
+  register: mail_exim_dropin_read
+  when: not ansible_check_mode
+
+- name: The Exim service runs with the declared hardening
+  vars:
+    mail_dropin_lines: "{{ (mail_exim_dropin_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - "'ProtectSystem=strict' in mail_dropin_lines"
+      - "'ReadWritePaths=/var/spool/exim4 /var/log/exim4 /var/mail /run/exim4 /var/lib/exim4' in mail_dropin_lines"
+      - "'ProtectHome=read-only' in mail_dropin_lines"
+      - "'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK' in mail_dropin_lines"
+      - "'LockPersonality=yes' in mail_dropin_lines"
+      - "'RestrictNamespaces=yes' in mail_dropin_lines"
+      - "'RestrictSUIDSGID=yes' in mail_dropin_lines"
+      - "'SystemCallArchitectures=native' in mail_dropin_lines"
+      - "'NoNewPrivileges' not in (mail_dropin_lines | join('\n'))"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_exim_dropin_file }} misses the declared
+      Exim service hardening.
+  when: not ansible_check_mode
+
+- name: The mailname is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_mailname_file }}"
+  register: mail_mailname_read
+  when: not ansible_check_mode
+
+- name: The mailname matches the host FQDN
+  ansible.builtin.assert:
+    that:
+      - "(mail_mailname_read.content | b64decode | trim) == mail_mailname"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_mailname_file }} does not name
+      {{ mail_mailname }}.
+  when: not ansible_check_mode
+
+- name: The aliases file is inspected
+  ansible.builtin.stat:
+    path: "{{ mail_aliases_file }}"
+  register: mail_aliases_state
+  when: not ansible_check_mode
+
+- name: The aliases file is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_aliases_file }}"
+  register: mail_aliases_read
+  when: not ansible_check_mode
+
+- name: The aliases file carries the declared root alias
+  vars:
+    mail_aliases_lines: "{{ (mail_aliases_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - mail_aliases_state.stat.exists
+      - mail_aliases_state.stat.mode == "0644"
+      - mail_aliases_state.stat.pw_name == "root"
+      - mail_aliases_state.stat.gr_name == "root"
+      - >-
+        ("root: " ~ mail_root_alias) in mail_aliases_lines
+        if mail_root_alias | length > 0
+        else (mail_aliases_lines | select('match', '^root\s*:') | list | length) == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_aliases_file }} does not carry the
+      declared root alias state ({{ mail_root_alias | default('', true) }}).
+  when: not ansible_check_mode
+
+- name: The root mail route is read
+  ansible.builtin.command:
+    argv: ["{{ mail_exim_binary }}", -bt, root]
+  register: mail_root_route
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: The root mail route is local
+  ansible.builtin.assert:
+    that:
+      - mail_root_route.rc == 0
+      - "'local_user' in mail_root_route.stdout"
+      - "'mail_spool' in mail_root_route.stdout"
+      - "'nonlocal' not in mail_root_route.stdout"
+    fail_msg: >-
+      {{ inventory_hostname }}: root mail does not resolve locally:
+      {{ mail_root_route.stdout }} {{ mail_root_route.stderr }}
+  when: not ansible_check_mode
+
+- name: The apt-listchanges configuration is read back
+  ansible.builtin.slurp:
+    src: "{{ mail_listchanges_config }}"
+  register: mail_listchanges_read
+  when: not ansible_check_mode
+
+- name: The apt-listchanges frontend mails local root
+  vars:
+    mail_listchanges_lines: "{{ (mail_listchanges_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - "'frontend=mail' in mail_listchanges_lines"
+      - "'email_address=root' in mail_listchanges_lines"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_listchanges_config }} does not mail
+      package changes locally.
+  when: not ansible_check_mode
+
+- name: The Exim service state is read
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ mail_exim_service }}"]
+  register: mail_exim_active
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The Exim service enablement is read
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ mail_exim_service }}"]
+  register: mail_exim_enabled
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The Exim service is active and enabled
+  ansible.builtin.assert:
+    that:
+      - mail_exim_active.stdout | trim == "active"
+      - mail_exim_enabled.stdout | trim == "enabled"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ mail_exim_service }} is
+      {{ mail_exim_active.stdout | default('missing') }} /
+      {{ mail_exim_enabled.stdout | default('missing') }}.
+  when: not ansible_check_mode

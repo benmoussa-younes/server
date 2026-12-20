@@ -1,16 +1,4 @@
 #!/bin/bash
-# Managed by Ansible; do not edit.
-# SPDX-License-Identifier: AGPL-3.0-or-later
-#
-# Signal a required reboot: the machine never reboots on
-# its own, but it must SAY when a reboot is pending -- a security kernel that is
-# installed and never booted is a fix that never applies. Writes
-# `/run/reboot-required` (the conventional flag) and logs the finding once per
-# new kernel through the journal.
-#
-# The product ships no mail path, so nothing is mailed: the record is in the
-# journal (`journalctl -t server-reboot`) and in `/run/reboot-required`, which
-# any session can read.
 set -euo pipefail
 
 running="$(uname -r)"

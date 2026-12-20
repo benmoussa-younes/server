@@ -1,0 +1,9 @@
+[Service]
+ProtectSystem=strict
+ReadWritePaths=/var/spool/exim4 /var/log/exim4 /var/mail /run/exim4 /var/lib/exim4
+ProtectHome=read-only
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native

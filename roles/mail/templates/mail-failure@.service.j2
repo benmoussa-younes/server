@@ -1,0 +1,6 @@
+[Unit]
+Description=Mail a failed unit to the local root account
+
+[Service]
+Type=oneshot
+ExecStart={{ mail_failure_script }} %i
