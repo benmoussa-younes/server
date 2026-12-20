@@ -5,10 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-20
+
+### Added
+
+- `mail`: local-only Exim transport with `bsd-mailx`, loopback-only Exim
+  configuration with TLS advertisement off, hardened `exim4.service` drop-in,
+  synchronous `/usr/local/sbin/mail-sendmail` wrapper, validated
+  `mail_root_alias` and `/etc/aliases`, local `apt-listchanges` mail, and the
+  shared `mail-failure@.service` with `/usr/local/sbin/mail-failure.sh`.
+- `fail2ban`: nftables `sshd` jail with the systemd journal matcher, product
+  SSH sources joined into `ignoreip`, local root ban mail and effective policy
+  readback.
+- `apps`: pinned `scripts` v0.8.0, `identity` 0.3.1 and `mailbell` 0.3.0
+  installed by default from GitHub release assets verified against
+  `SHA256SUMS` on x86-64-v3, scripts first and skipped when already installed.
+- `integrity`: daily root-run AIDE check mails local root on changes or errors
+  while keeping its exit code; `integrity_paths` covers the mail, auditd and
+  fail2ban files; backup units signal failures through `mail-failure@%n`.
+- `audit`: controls `MAIL-01`, `MAIL-02`, `F2B-01`, `AUD-05` and `INT-03`
+  measure local mail, fail2ban, auditd capacity mail and the integrity mail
+  path.
 
 ### Changed
 
+- `common`: `common_unattended_mail` defaults to `root` and
+  `common_unattended_mail_report` to `on-change`; the unattended-upgrades
+  template renders both.
+- `hardening`: auditd declares `space_left_action = email` and
+  `action_mail_acct = root` with a readback.
+- `docs`: the role catalog, README, presentation and security policy describe
+  local mail, fail2ban, scoped integrity mail and default apps; the "No MTA"
+  wording is retired.
 - `docs`: the Verdant Signal palette name is removed from names and
   documentation.
 - The legacy brand notice and archived documentation are retired; the owner

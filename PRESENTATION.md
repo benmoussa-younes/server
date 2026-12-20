@@ -32,8 +32,9 @@ Server Edition turns the base machine into a declared state:
   `/boot/grub/grub.cfg`. Writing a file is not proof.
 - **Idempotent by gate.** A second converge must print `changed=0`; a run that
   still changes something is a defect.
-- **No site data, no service.** An address, a host name or a secret belongs to
-  the site inventory and its vault. No service is part of the product.
+- **No site data, no application service.** An address, a host name or a secret
+  belongs to the site inventory and its vault. No application service is part
+  of the product; the base owns its local mail transport and fail2ban daemon.
 - **Measured separately.** A read-only `audit` playbook measures the declared
   state and writes one JSON report. It never changes the host.
 
@@ -53,9 +54,10 @@ family.
 |---|---|---|
 | Base and identity | `common`, `accounts`, `identity`, `journald`, `keyboard`, `shell` | Package baseline and periodic security upgrades, the one human account, the product name in os-release and on the login banner, journal retention, console keyboard, login shell and dashboard. |
 | Link, names, clock | `network`, `resolver`, `time` | The wired link under `systemd-networkd`, the stub resolver under `systemd-resolved`, one owner for the clock. |
-| Security | `security`, `hardening`, `crypto` | nftables input default-deny with a failsafe, sshd, password and lockout policy, `su` restriction, sudo log file, sysctls, module lists, immutable auditd rules, resource limits, kernel command line, optional GRUB password, SSH algorithm lists and the OpenSSL policy. |
+| Security | `security`, `hardening`, `mail`, `fail2ban`, `crypto` | nftables input default-deny with a failsafe, sshd, password and lockout policy, `su` restriction, sudo log file, sysctls, module lists, immutable auditd rules with low-space local mail, resource limits, kernel command line, optional GRUB password, local-only Exim + `bsd-mailx` with a validated local root alias, fail2ban nftables `sshd` jail, SSH algorithm lists and the OpenSSL policy. |
 | Resources | `performance` | Declared VM, I/O and TCP tuning, THP, CPU governor, D-Bus provider. |
-| Backup and integrity | `backup`, `integrity` | Local encrypted restic repository with timer, weekly check and restore proof; SHA-256 baseline and daily AIDE check over the paths the product writes. |
+| Backup and integrity | `backup`, `integrity` | Local encrypted restic repository with timer, weekly check, restore proof and failure mail; SHA-256 baseline and daily root-run AIDE check over the paths the product writes (including mail/auditd/fail2ban) that mails changes or errors to local root. |
+| Default apps | `apps` | Pinned `scripts`, `identity` and `mailbell` installed from GitHub release assets verified against `SHA256SUMS` on x86-64-v3. |
 | Boot experience | `plymouth`, `branding` | Boot splash compiled into the initramfs, image behind the GRUB menu. |
 | Measurement | `audit` | Read-only; not part of `site.yml`. |
 
@@ -139,7 +141,9 @@ Keep a console path for the first run: the link moves only in
   interface is refused.
 - **A base machine, not a service.** DNS authority, VPN, load balancing,
   storage, databases, PKI and the container engine belong to the site or to
-  another product.
+  another product. Local mail is local-only and never relays; the pinned
+  default apps are installed from GitHub release assets, not Debian
+  repositories.
 - **A local backup.** The restic repository lives under `/var/backups`; it is
   not a defence against losing the disk. The off-site copy is the site's.
 - **`--check` is a forecast.** A change to the link, the firewall or the

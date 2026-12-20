@@ -55,7 +55,7 @@ Out of scope:
 ## What the product does not do
 
 - It does not send telemetry.
-- It does not run an MTA or relay mail.
+- It runs a local-only Exim transport for local root reports and never relays or sends remote mail.
 - It does not reboot a machine silently.
 - It does not store a secret outside the site vault and the root-only files the
   roles create.
@@ -70,9 +70,15 @@ The product declares:
   restricted to an empty group and a sudo log file;
 - sysctl, module, auditd (loaded immutable), resource-limit hardening and an
   optional GRUB password;
+- a local-only Exim transport and `bsd-mailx` with a validated local root alias,
+  and a fail2ban nftables `sshd` jail that mails bans to local root;
 - a local encrypted restic backup with a weekly integrity check and a restore
   proof;
-- a SHA-256 baseline and a daily AIDE check over the paths the product writes.
+- a SHA-256 baseline and a daily root-run AIDE check over the paths the product
+  writes, including mail/auditd/fail2ban files, that mails changes or errors to
+  local root;
+- default `scripts`, `identity` and `mailbell` packages installed only from
+  pinned GitHub release assets verified against `SHA256SUMS` on x86-64-v3.
 
 The exact values are in `roles/*/defaults/main.yml` and each role's
 `meta/argument_specs.yml`.
