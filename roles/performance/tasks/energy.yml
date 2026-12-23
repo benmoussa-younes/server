@@ -1,0 +1,283 @@
+---
+- name: The energy access configuration is validated
+  ansible.builtin.import_tasks: energy-validate.yml
+
+- name: The energy access is disabled
+  when: performance_energy_group | length == 0
+  block:
+    - name: The energy udev rule is absent when disabled
+      ansible.builtin.file:
+        path: "{{ performance_energy_udev_rule_path }}"
+        state: absent
+      notify: Reload udev rules
+
+    - name: The disabled energy access is reported
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: energy access disabled
+          (performance_energy_group is empty).
+
+- name: The energy access is enabled
+  when: performance_energy_group | length > 0
+  block:
+    - name: The energy group is present
+      ansible.builtin.group:
+        name: "{{ performance_energy_group }}"
+        state: present
+        system: true
+
+    - name: The declared energy group members are added
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: "{{ performance_energy_group }}"
+        append: true
+      loop: "{{ performance_energy_group_members }}"
+
+    - name: The energy udev rule is declared
+      ansible.builtin.template:
+        src: energy-access-udev.j2
+        dest: "{{ performance_energy_udev_rule_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload udev rules
+        - Trigger energy udev rules
+        - Trigger GPU hwmon udev rules
+
+    - name: The declared energy udev rules are applied now
+      ansible.builtin.meta: flush_handlers
+
+    - name: The energy group is read back
+      ansible.builtin.command:
+        argv:
+          - getent
+          - group
+          - "{{ performance_energy_group }}"
+      register: performance_energy_group_readback
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: The energy group exists after the change
+      ansible.builtin.assert:
+        that:
+          - performance_energy_group_readback.rc == 0
+        fail_msg: >-
+          {{ performance_energy_group }} was not created.
+      when: not ansible_check_mode
+
+    - name: The energy group membership is read back
+      ansible.builtin.command:
+        argv:
+          - id
+          - -nG
+          - "{{ item }}"
+      loop: "{{ performance_energy_group_members }}"
+      register: performance_energy_members_readback
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: Every declared member belongs to the energy group
+      ansible.builtin.assert:
+        that:
+          - item.rc == 0
+          - performance_energy_group in (item.stdout | default('')).split()
+        fail_msg: >-
+          {{ item.item }} is not a member of {{ performance_energy_group }}.
+      loop: "{{ performance_energy_members_readback.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: not ansible_check_mode
+
+    - name: The energy udev rule is read back
+      ansible.builtin.stat:
+        path: "{{ performance_energy_udev_rule_path }}"
+      register: performance_energy_rule_stat
+      when: not ansible_check_mode
+
+    - name: The energy udev rule is installed with the expected mode
+      ansible.builtin.assert:
+        that:
+          - performance_energy_rule_stat.stat.exists
+          - performance_energy_rule_stat.stat.pw_name == 'root'
+          - performance_energy_rule_stat.stat.gr_name == 'root'
+          - performance_energy_rule_stat.stat.mode == '0644'
+        fail_msg: >-
+          {{ performance_energy_udev_rule_path }} is not a 0644 root:root rule.
+      when: not ansible_check_mode
+
+    - name: The declared RAPL zone directories are found
+      ansible.builtin.shell:
+        cmd: >-
+          found="";
+          for entry in /sys/class/powercap/*/name; do
+            [ -f "$entry" ] || continue;
+            if [ "$(cat "$entry")" = {{ item | quote }} ]; then
+              dirname "$entry";
+              found=1;
+            fi;
+          done;
+          test -n "$found"
+      loop: "{{ performance_energy_rapl_zones }}"
+      register: performance_energy_zone_dirs
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: not ansible_check_mode
+
+    - name: Every declared RAPL zone exists
+      ansible.builtin.assert:
+        that:
+          - item.rc == 0
+        fail_msg: >-
+          RAPL zone {{ item.item }} was not found under /sys/class/powercap.
+      loop: "{{ performance_energy_zone_dirs.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: not ansible_check_mode
+
+    - name: The declared RAPL energy files are listed
+      ansible.builtin.set_fact:
+        performance_energy_rapl_files: >-
+          {{ performance_energy_zone_dirs.results
+             | map(attribute='stdout') | map('trim')
+             | map('regex_replace', '$', '/energy_uj') | list }}
+      when: not ansible_check_mode
+
+    - name: The declared RAPL energy files are checked
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ performance_energy_rapl_files | default([]) }}"
+      register: performance_energy_rapl_stat
+      when: not ansible_check_mode
+
+    - name: Every declared RAPL energy file is 0440 root:<group>
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.pw_name == 'root'
+          - item.stat.gr_name == performance_energy_group
+          - item.stat.mode == '0440'
+        fail_msg: >-
+          {{ item.item }} is {{ item.stat.pw_name | default('absent') }}:{{
+          item.stat.gr_name | default('') }} mode
+          {{ item.stat.mode | default('absent') }}, expected root:{{
+          performance_energy_group }} 0440.
+      loop: "{{ performance_energy_rapl_stat.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: not ansible_check_mode
+
+    - name: The amdgpu hwmon power files are found
+      ansible.builtin.shell:
+        cmd: >-
+          for entry in /sys/class/hwmon/hwmon*/name; do
+            [ -f "$entry" ] || continue;
+            [ "$(cat "$entry")" = "amdgpu" ] || continue;
+            dir="$(dirname "$entry")";
+            for attr in power1_input power1_average; do
+              [ -e "$dir/$attr" ] && printf '%s\n' "$dir/$attr";
+            done;
+          done
+      register: performance_energy_gpu_files
+      changed_when: false
+      check_mode: false
+      when:
+        - not ansible_check_mode
+        - performance_energy_gpu_hwmon | bool
+
+    - name: The amdgpu hwmon power files are checked
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ performance_energy_gpu_files.stdout_lines | default([]) }}"
+      register: performance_energy_gpu_stat
+      when:
+        - not ansible_check_mode
+        - performance_energy_gpu_hwmon | bool
+        - performance_energy_gpu_files.stdout_lines | default([]) | length > 0
+
+    - name: Every amdgpu hwmon power file is 0440 root:<group>
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.pw_name == 'root'
+          - item.stat.gr_name == performance_energy_group
+          - item.stat.mode == '0440'
+        fail_msg: >-
+          {{ item.item }} is {{ item.stat.pw_name | default('absent') }}:{{
+          item.stat.gr_name | default('') }} mode
+          {{ item.stat.mode | default('absent') }}, expected root:{{
+          performance_energy_group }} 0440.
+      loop: "{{ performance_energy_gpu_stat.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when:
+        - not ansible_check_mode
+        - performance_energy_gpu_hwmon | bool
+
+    - name: The declared member group read is checked
+      when:
+        - not ansible_check_mode
+        - performance_energy_group_members | length > 0
+      block:
+        - name: The first declared member account is read
+          ansible.builtin.command:
+            argv:
+              - getent
+              - passwd
+              - "{{ performance_energy_group_members[0] }}"
+          register: performance_energy_first_member
+          changed_when: false
+
+        - name: The member and group identifiers are extracted
+          ansible.builtin.set_fact:
+            performance_energy_group_gid: >-
+              {{ performance_energy_group_readback.stdout.split(':')[2] }}
+            performance_energy_member_uid: >-
+              {{ performance_energy_first_member.stdout.split(':')[2] }}
+
+        - name: A group member reads the RAPL energy counter
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/setpriv
+              - "--reuid={{ performance_energy_member_uid }}"
+              - "--regid={{ performance_energy_group_gid }}"
+              - --clear-groups
+              - /usr/bin/head
+              - -c
+              - "32"
+              - "{{ performance_energy_rapl_files[0] }}"
+          register: performance_energy_member_read
+          changed_when: false
+
+        - name: The group member read succeeded
+          ansible.builtin.assert:
+            that:
+              - performance_energy_member_read.rc == 0
+            fail_msg: >-
+              {{ performance_energy_group_members[0] }} cannot read
+              {{ performance_energy_rapl_files[0] }}.
+
+        - name: A group member cannot write the RAPL energy counter
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/setpriv
+              - "--reuid={{ performance_energy_member_uid }}"
+              - "--regid={{ performance_energy_group_gid }}"
+              - --clear-groups
+              - /usr/bin/test
+              - -w
+              - "{{ performance_energy_rapl_files[0] }}"
+          register: performance_energy_member_write
+          changed_when: false
+          failed_when: false
+
+        - name: The group member write is refused
+          ansible.builtin.assert:
+            that:
+              - performance_energy_member_write.rc != 0
+            fail_msg: >-
+              {{ performance_energy_group_members[0] }} can write
+              {{ performance_energy_rapl_files[0] }}.

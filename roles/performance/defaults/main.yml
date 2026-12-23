@@ -32,6 +32,14 @@ performance_cpufreq_boost_path: >-
 performance_intel_pstate_no_turbo_path: >-
   {{ performance_cpufreq_path | dirname | dirname | dirname }}/intel_pstate/no_turbo
 
+performance_energy_group: ""
+performance_energy_group_members: []
+performance_energy_rapl_zones:
+  - package-0
+  - core
+performance_energy_gpu_hwmon: false
+performance_energy_udev_rule_path: /etc/udev/rules.d/60-performance-energy.rules
+
 performance_observe_packages:
   - ethtool
 

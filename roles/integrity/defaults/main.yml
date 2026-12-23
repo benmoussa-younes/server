@@ -27,6 +27,7 @@ integrity_paths:
   - { path: "{{ performance_network_sysctl_file }}" }
   - { path: "{{ performance_modules_load_file }}", optional: true }
   - { path: "{{ performance_tmpfiles_file }}" }
+  - { path: "{{ performance_energy_udev_rule_path }}", optional: true }
   - { path: "{{ security_nftables_file }}" }
   - { path: "{{ security_nftables_failsafe_file }}" }
   - { path: "{{ security_nftables_failsafe_remove_file }}" }

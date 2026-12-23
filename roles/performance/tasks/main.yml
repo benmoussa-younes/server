@@ -152,6 +152,9 @@
 - name: The CPU frequency tuning is managed
   ansible.builtin.import_tasks: cpu.yml
 
+- name: The energy access is managed
+  ansible.builtin.import_tasks: energy.yml
+
 - name: The observing tools are present
   ansible.builtin.apt:
     name: "{{ performance_observe_packages }}"

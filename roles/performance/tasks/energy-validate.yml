@@ -1,0 +1,53 @@
+---
+- name: The energy access configuration is consistent
+  ansible.builtin.assert:
+    that:
+      - >-
+        (performance_energy_group | length == 0)
+        or (performance_energy_group is match('^[a-z_][a-z0-9_-]{0,31}$'))
+      - >-
+        (performance_energy_group_members | length == 0)
+        or (performance_energy_group | length > 0)
+      - >-
+        (performance_energy_group_members
+         | select('match', '^[a-z_][a-z0-9_-]{0,31}$') | list | length)
+        == (performance_energy_group_members | length)
+      - performance_energy_rapl_zones | length > 0
+      - (performance_energy_rapl_zones | unique | length) == (performance_energy_rapl_zones | length)
+      - >-
+        (performance_energy_rapl_zones
+         | select('match', '^[a-z0-9][a-z0-9-]*$') | list | length)
+        == (performance_energy_rapl_zones | length)
+      - >-
+        not (performance_energy_gpu_hwmon | bool)
+        or (performance_energy_group | length > 0)
+      - performance_energy_udev_rule_path is match('^/')
+    fail_msg: >-
+      {{ inventory_hostname }}: invalid energy access configuration
+      (group={{ performance_energy_group }}, members={{
+      performance_energy_group_members }}, zones={{
+      performance_energy_rapl_zones }}, gpu_hwmon={{
+      performance_energy_gpu_hwmon }}, rule={{
+      performance_energy_udev_rule_path }}).
+
+- name: The declared energy group members exist
+  ansible.builtin.command:
+    argv:
+      - getent
+      - passwd
+      - "{{ item }}"
+  loop: "{{ performance_energy_group_members }}"
+  register: performance_energy_member_lookup
+  changed_when: false
+  failed_when: false
+  when: performance_energy_group | length > 0
+
+- name: Every declared energy group member exists
+  ansible.builtin.assert:
+    that:
+      - item.rc == 0
+    fail_msg: "{{ item.item }} is not an existing account."
+  loop: "{{ performance_energy_member_lookup.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: performance_energy_group | length > 0
