@@ -1,0 +1,264 @@
+---
+- name: The CPU frequency interface is present
+  ansible.builtin.stat:
+    path: "{{ performance_cpufreq_path }}"
+  register: performance_cpufreq
+
+- name: No CPU frequency interface is a clean skip
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: no cpufreq interface (a VM); nothing to assert."
+  when: not performance_cpufreq.stat.exists
+
+- name: The CPU frequency tuning is managed
+  when: performance_cpufreq.stat.exists
+  block:
+    - name: The CPU frequency root is derived
+      ansible.builtin.set_fact:
+        performance_cpu_root: >-
+          {{ performance_cpufreq_path | dirname | dirname | dirname }}
+
+    - name: The CPU frequency interfaces are listed
+      ansible.builtin.shell:
+        cmd: >-
+          ls -1 {{ performance_cpu_root | quote }}/cpu*/cpufreq/scaling_governor
+          2>/dev/null || true
+      register: performance_governor_found
+      changed_when: false
+      check_mode: false
+
+    - name: The CPU frequency interfaces are sorted
+      ansible.builtin.set_fact:
+        performance_governor_paths: >-
+          {{ performance_governor_found.stdout_lines | default([]) | sort }}
+
+    - name: The CPU frequency interfaces are present
+      ansible.builtin.assert:
+        that:
+          - performance_governor_paths | length > 0
+        fail_msg: >-
+          {{ inventory_hostname }}: {{ performance_cpufreq_path }} exists but no
+          CPU frequency interface was found under {{ performance_cpu_root }}.
+
+    - name: The current CPU governors are read
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop: "{{ performance_governor_paths }}"
+      register: performance_governor_current
+
+    - name: The governor is reported
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: governor
+          {{ performance_governor_current.results[0].content | b64decode | trim }}
+          (none declared; set `performance_cpu_governor` to make it a checked
+          property).
+      when: performance_cpu_governor | length == 0
+
+    - name: The declared governor is managed
+      when: performance_cpu_governor | length > 0
+      block:
+        - name: The available governors are read
+          ansible.builtin.slurp:
+            src: >-
+              {{ performance_governor_paths[0] | dirname }}/scaling_available_governors
+          register: performance_governor_available
+
+        - name: The declared governor is available
+          ansible.builtin.assert:
+            that:
+              - >-
+                performance_cpu_governor in
+                (performance_governor_available.content | b64decode).split()
+            fail_msg: >-
+              {{ inventory_hostname }}: {{ performance_cpu_governor }} is not an
+              available governor
+              ({{ performance_governor_available.content | b64decode | trim }}).
+
+        - name: The governor mismatch list starts empty
+          ansible.builtin.set_fact:
+            performance_governor_mismatch: []
+
+        - name: The governor paths that differ are listed
+          ansible.builtin.set_fact:
+            performance_governor_mismatch: >-
+              {{ performance_governor_mismatch + [item.item] }}
+          loop: "{{ performance_governor_current.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+          when: (item.content | b64decode | trim) != performance_cpu_governor
+
+        - name: The declared governor is applied
+          ansible.builtin.shell:
+            cmd: >-
+              printf '%s' {{ performance_cpu_governor | quote }} >
+              {{ item | quote }}
+          loop: "{{ performance_governor_mismatch }}"
+          changed_when: true
+          when: not ansible_check_mode
+
+        - name: The applied governors are read back
+          ansible.builtin.slurp:
+            src: "{{ item }}"
+          loop: "{{ performance_governor_paths }}"
+          register: performance_governor_readback
+          when: not ansible_check_mode
+
+        - name: Every CPU runs the declared governor
+          ansible.builtin.assert:
+            that:
+              - (item.content | b64decode | trim) == performance_cpu_governor
+            fail_msg: >-
+              {{ item.item }} is {{ item.content | b64decode | trim }}, not the
+              declared {{ performance_cpu_governor }}.
+          loop: "{{ performance_governor_readback.results | default([]) }}"
+          loop_control:
+            label: "{{ item.item }}"
+          when: not ansible_check_mode
+
+    - name: The energy preference paths start empty
+      ansible.builtin.set_fact:
+        performance_epp_paths: []
+
+    - name: The energy preference paths are built
+      ansible.builtin.set_fact:
+        performance_epp_paths: >-
+          {{ performance_epp_paths
+             + [item | dirname ~ '/energy_performance_preference'] }}
+      loop: "{{ performance_governor_paths }}"
+
+    - name: The declared energy preference is managed
+      when: performance_cpu_epp | length > 0
+      block:
+        - name: The declared energy preference interfaces are present
+          ansible.builtin.stat:
+            path: "{{ item }}"
+          loop: "{{ performance_epp_paths }}"
+          register: performance_epp_stat
+
+        - name: Every CPU exposes the energy preference interface
+          ansible.builtin.assert:
+            that:
+              - item.stat.exists
+            fail_msg: >-
+              {{ item.item }} is missing, so performance_cpu_epp cannot be
+              applied.
+          loop: "{{ performance_epp_stat.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+
+        - name: The current energy preferences are read
+          ansible.builtin.slurp:
+            src: "{{ item }}"
+          loop: "{{ performance_epp_paths }}"
+          register: performance_epp_current
+
+        - name: The energy preference mismatch list starts empty
+          ansible.builtin.set_fact:
+            performance_epp_mismatch: []
+
+        - name: The energy preference paths that differ are listed
+          ansible.builtin.set_fact:
+            performance_epp_mismatch: >-
+              {{ performance_epp_mismatch + [item.item] }}
+          loop: "{{ performance_epp_current.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+          when: (item.content | b64decode | trim) != performance_cpu_epp
+
+        - name: The declared energy preference is applied
+          ansible.builtin.shell:
+            cmd: >-
+              printf '%s' {{ performance_cpu_epp | quote }} >
+              {{ item | quote }}
+          loop: "{{ performance_epp_mismatch }}"
+          changed_when: true
+          when: not ansible_check_mode
+
+        - name: The applied energy preferences are read back
+          ansible.builtin.slurp:
+            src: "{{ item }}"
+          loop: "{{ performance_epp_paths }}"
+          register: performance_epp_readback
+          when: not ansible_check_mode
+
+        - name: Every CPU runs the declared energy preference
+          ansible.builtin.assert:
+            that:
+              - (item.content | b64decode | trim) == performance_cpu_epp
+            fail_msg: >-
+              {{ item.item }} is {{ item.content | b64decode | trim }}, not the
+              declared {{ performance_cpu_epp }}.
+          loop: "{{ performance_epp_readback.results | default([]) }}"
+          loop_control:
+            label: "{{ item.item }}"
+          when: not ansible_check_mode
+
+    - name: The declared CPU boost is managed
+      when: performance_cpu_boost is not none
+      block:
+        - name: The CPU boost interfaces are checked
+          ansible.builtin.stat:
+            path: "{{ item }}"
+          loop:
+            - "{{ performance_cpufreq_boost_path }}"
+            - "{{ performance_intel_pstate_no_turbo_path }}"
+          register: performance_boost_interfaces
+
+        - name: The CPU boost interface is selected
+          ansible.builtin.set_fact:
+            performance_boost_path: >-
+              {{ performance_cpufreq_boost_path
+                 if performance_boost_interfaces.results[0].stat.exists
+                 else (performance_intel_pstate_no_turbo_path
+                       if performance_boost_interfaces.results[1].stat.exists
+                       else '') }}
+            performance_boost_value: >-
+              {{ (('1' if (performance_cpu_boost | bool) else '0')
+                  if performance_boost_interfaces.results[0].stat.exists
+                  else ('0' if (performance_cpu_boost | bool) else '1'))
+                 if (performance_boost_interfaces.results[0].stat.exists
+                     or performance_boost_interfaces.results[1].stat.exists)
+                 else '' }}
+
+        - name: A declared CPU boost interface is available
+          ansible.builtin.assert:
+            that:
+              - performance_boost_path | length > 0
+            fail_msg: >-
+              {{ inventory_hostname }} declares performance_cpu_boost but
+              neither {{ performance_cpufreq_boost_path }} nor
+              {{ performance_intel_pstate_no_turbo_path }} exists.
+
+        - name: The current CPU boost setting is read
+          ansible.builtin.slurp:
+            src: "{{ performance_boost_path }}"
+          register: performance_boost_current
+
+        - name: The declared CPU boost setting is applied
+          ansible.builtin.shell:
+            cmd: >-
+              printf '%s' {{ performance_boost_value | quote }} >
+              {{ performance_boost_path | quote }}
+          changed_when: true
+          when:
+            - (performance_boost_current.content | b64decode | trim) != performance_boost_value
+            - not ansible_check_mode
+
+        - name: The applied CPU boost setting is read back
+          ansible.builtin.slurp:
+            src: "{{ performance_boost_path }}"
+          register: performance_boost_readback
+          when: not ansible_check_mode
+
+        - name: The CPU boost setting is the declared one
+          ansible.builtin.assert:
+            that:
+              - >-
+                (performance_boost_readback.content | b64decode | trim)
+                == performance_boost_value
+            fail_msg: >-
+              {{ performance_boost_path }} is
+              {{ performance_boost_readback.content | b64decode | trim }}, not
+              {{ performance_boost_value }} for performance_cpu_boost={{
+              performance_cpu_boost }}.
+          when: not ansible_check_mode

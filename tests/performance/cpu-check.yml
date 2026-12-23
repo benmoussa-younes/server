@@ -1,0 +1,78 @@
+---
+- name: The performance CPU parameters write nothing in check mode
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: The fake CPU sysfs tree is created
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: server-performance-cpu-check-
+      register: performance_tmp
+      check_mode: false
+
+    - name: The fake CPU sysfs directories exist
+      ansible.builtin.file:
+        path: "{{ performance_tmp.path }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - cpu0/cpufreq
+        - cpu1/cpufreq
+        - cpufreq
+        - intel_pstate
+      check_mode: false
+
+    - name: The fake CPU frequency files are written
+      ansible.builtin.copy:
+        content: "{{ item.content }}"
+        dest: "{{ performance_tmp.path }}/{{ item.path }}"
+        mode: "0644"
+      loop:
+        - { path: cpu0/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu1/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu0/cpufreq/scaling_available_governors, content: "performance powersave" }
+        - { path: cpu1/cpufreq/scaling_available_governors, content: "performance powersave" }
+        - { path: cpu0/cpufreq/energy_performance_preference, content: power }
+        - { path: cpu1/cpufreq/energy_performance_preference, content: power }
+        - { path: cpufreq/boost, content: "0" }
+        - { path: intel_pstate/no_turbo, content: "0" }
+      check_mode: false
+
+    - name: The CPU tuning runs in check mode
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
+        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+        performance_cpu_governor: performance
+        performance_cpu_epp: performance
+        performance_cpu_boost: true
+
+    - name: The check-mode run leaves the CPU files untouched
+      ansible.builtin.slurp:
+        src: "{{ performance_tmp.path }}/{{ item.path }}"
+      loop:
+        - { path: cpu0/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu1/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu0/cpufreq/energy_performance_preference, content: power }
+        - { path: cpu1/cpufreq/energy_performance_preference, content: power }
+        - { path: cpufreq/boost, content: "0" }
+      register: performance_check_files
+      check_mode: false
+
+    - name: The check-mode assertions held
+      ansible.builtin.assert:
+        that:
+          - (item.content | b64decode | trim) == item.item.content
+      loop: "{{ performance_check_files.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+
+    - name: The fake CPU sysfs tree is removed
+      ansible.builtin.file:
+        path: "{{ performance_tmp.path }}"
+        state: absent
+      check_mode: false

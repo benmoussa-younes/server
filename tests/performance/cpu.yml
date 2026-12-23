@@ -1,0 +1,240 @@
+---
+- name: The performance CPU parameters declare, apply and skip cleanly
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../roles/performance/defaults/main.yml
+  tasks:
+    - name: The performance argument specs are loaded
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../roles/performance/meta/argument_specs.yml"
+        name: performance_meta
+
+    - name: The CPU tuning defaults are undeclared
+      ansible.builtin.assert:
+        that:
+          - performance_cpu_governor == ""
+          - performance_cpu_epp == ""
+          - performance_cpu_boost is none
+          - performance_thp == "madvise"
+
+    - name: The declared CPU tuning values pass validation
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ performance_meta.argument_specs.main.options }}"
+        provided_arguments:
+          performance_cpu_governor: powersave
+          performance_cpu_epp: performance
+          performance_cpu_boost: true
+          performance_cpufreq_path: /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+          performance_cpufreq_boost_path: /sys/devices/system/cpu/cpufreq/boost
+          performance_intel_pstate_no_turbo_path: /sys/devices/system/intel_pstate/no_turbo
+
+    - name: The undeclared boost default passes validation
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ performance_meta.argument_specs.main.options }}"
+        provided_arguments:
+          performance_cpu_boost: null
+
+    - name: An invalid energy preference is rejected
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ performance_meta.argument_specs.main.options }}"
+        provided_arguments:
+          performance_cpu_epp: turbo
+      register: performance_invalid_epp
+      ignore_errors: true
+      changed_when: false
+
+    - name: The invalid energy preference failed validation
+      ansible.builtin.assert:
+        that:
+          - performance_invalid_epp is failed
+
+    - name: The fake CPU sysfs tree is created
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: server-performance-cpu-
+      register: performance_tmp
+
+    - name: The fake CPU sysfs directories exist
+      ansible.builtin.file:
+        path: "{{ performance_tmp.path }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - cpu0/cpufreq
+        - cpu1/cpufreq
+        - cpufreq
+        - intel_pstate
+
+    - name: The fake CPU frequency files are written
+      ansible.builtin.copy:
+        content: "{{ item.content }}"
+        dest: "{{ performance_tmp.path }}/{{ item.path }}"
+        mode: "0644"
+      loop:
+        - { path: cpu0/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu1/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu0/cpufreq/scaling_available_governors, content: "performance powersave" }
+        - { path: cpu1/cpufreq/scaling_available_governors, content: "performance powersave" }
+        - { path: cpu0/cpufreq/energy_performance_preference, content: power }
+        - { path: cpu1/cpufreq/energy_performance_preference, content: power }
+        - { path: cpufreq/boost, content: "0" }
+        - { path: intel_pstate/no_turbo, content: "0" }
+
+    - name: The CPU tasks run with defaults
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
+        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+
+    - name: The default run leaves the CPU files untouched
+      ansible.builtin.slurp:
+        src: "{{ performance_tmp.path }}/{{ item.path }}"
+      loop:
+        - { path: cpu0/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu1/cpufreq/scaling_governor, content: powersave }
+        - { path: cpu0/cpufreq/energy_performance_preference, content: power }
+        - { path: cpu1/cpufreq/energy_performance_preference, content: power }
+        - { path: cpufreq/boost, content: "0" }
+      register: performance_default_files
+
+    - name: The default run wrote nothing
+      ansible.builtin.assert:
+        that:
+          - (item.content | b64decode | trim) == item.item.content
+      loop: "{{ performance_default_files.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+
+    - name: The declared CPU tuning is applied
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
+        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+        performance_cpu_governor: performance
+        performance_cpu_epp: performance
+        performance_cpu_boost: true
+
+    - name: The declared CPU tuning is read from every file
+      ansible.builtin.slurp:
+        src: "{{ performance_tmp.path }}/{{ item.path }}"
+      loop:
+        - { path: cpu0/cpufreq/scaling_governor, content: performance }
+        - { path: cpu1/cpufreq/scaling_governor, content: performance }
+        - { path: cpu0/cpufreq/energy_performance_preference, content: performance }
+        - { path: cpu1/cpufreq/energy_performance_preference, content: performance }
+        - { path: cpufreq/boost, content: "1" }
+      register: performance_declared_files
+
+    - name: The declared CPU tuning reached every CPU and boost
+      ansible.builtin.assert:
+        that:
+          - (item.content | b64decode | trim) == item.item.content
+      loop: "{{ performance_declared_files.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+
+    - name: The declared CPU tuning is applied again idempotently
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
+        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+        performance_cpu_governor: performance
+        performance_cpu_epp: performance
+        performance_cpu_boost: true
+
+    - name: The energy-capped boost profile is applied
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
+        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+        performance_cpu_governor: performance
+        performance_cpu_epp: performance
+        performance_cpu_boost: false
+
+    - name: The energy-capped boost value is read back
+      ansible.builtin.slurp:
+        src: "{{ performance_tmp.path }}/cpufreq/boost"
+      register: performance_boost_off
+
+    - name: The energy-capped boost value reached the interface
+      ansible.builtin.assert:
+        that:
+          - (performance_boost_off.content | b64decode | trim) == "0"
+
+    - name: The Intel no-turbo interface is selected when generic boost is absent
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/missing-boost"
+        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+        performance_cpu_governor: performance
+        performance_cpu_epp: performance
+        performance_cpu_boost: false
+
+    - name: The Intel no-turbo value is read back
+      ansible.builtin.slurp:
+        src: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
+      register: performance_no_turbo
+
+    - name: The inverted Intel no-turbo value reached the interface
+      ansible.builtin.assert:
+        that:
+          - (performance_no_turbo.content | b64decode | trim) == "1"
+
+    - name: A declared boost without an interface fails
+      block:
+        - name: The CPU tuning runs without a boost interface
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: cpu.yml
+          vars:
+            performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+            performance_cpufreq_boost_path: "{{ performance_tmp.path }}/missing-boost"
+            performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/missing-no-turbo"
+            performance_cpu_boost: true
+      rescue:
+        - name: The missing boost interface failure is recorded
+          ansible.builtin.set_fact:
+            performance_missing_boost_failed: true
+
+    - name: The missing boost interface is a failure
+      ansible.builtin.assert:
+        that:
+          - performance_missing_boost_failed | default(false)
+
+    - name: A VM without cpufreq is a clean skip
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: cpu.yml
+      vars:
+        performance_cpufreq_path: "{{ performance_tmp.path }}/missing/cpufreq/scaling_governor"
+        performance_cpu_governor: performance
+        performance_cpu_epp: performance
+        performance_cpu_boost: true
+      register: performance_vm_skip
+
+    - name: The VM skip succeeded
+      ansible.builtin.assert:
+        that:
+          - performance_vm_skip is succeeded
+
+    - name: The fake CPU sysfs tree is removed
+      ansible.builtin.file:
+        path: "{{ performance_tmp.path }}"
+        state: absent

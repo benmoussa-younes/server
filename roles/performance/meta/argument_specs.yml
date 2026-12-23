@@ -87,12 +87,34 @@ argument_specs:
         type: str
         required: false
         description: >-
-          The governor checked on bare metal. Empty keeps the machine's own and
-          reports it instead: a governor set deliberately is not drift.
+          The CPU frequency governor applied and read back on every online CPU
+          when set. Empty keeps the machine's own and reports it instead.
+      performance_cpu_epp:
+        type: str
+        required: false
+        choices: ["", performance, balance_performance, balance_power, power]
+        description: >-
+          The energy performance preference applied and read back on every
+          online CPU when set. Empty leaves the host's choice untouched.
+      performance_cpu_boost:
+        type: bool
+        required: false
+        description: >-
+          CPU boost applied and read back when declared: true enables it, false
+          is the opt-in energy-capped profile and is never a default. Undeclared
+          (null) preserves the host's choice.
       performance_cpufreq_path:
         type: str
         required: false
         description: The governor path; absent on a VM.
+      performance_cpufreq_boost_path:
+        type: str
+        required: false
+        description: The generic CPU boost path when the kernel exposes it.
+      performance_intel_pstate_no_turbo_path:
+        type: str
+        required: false
+        description: The inverted Intel pstate no-turbo path when exposed.
       performance_observe_packages:
         type: list
         elements: str
