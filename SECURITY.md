@@ -57,6 +57,7 @@ Out of scope:
 - It does not send telemetry.
 - It does not relay or send remote mail; its local-only Exim transport serves local root reports.
 - It does not reboot a machine silently.
+- It does not disable a headless GPU by persistent module blacklist or unbind; BIOS disable is an owner decision.
 - It does not store a secret outside the site vault and the root-only files the
   roles create.
 
@@ -80,6 +81,9 @@ The product declares:
 - a SHA-256 baseline and a daily root-run AIDE check over the paths the product
   writes, including mail/auditd/fail2ban files, that mails changes or errors to
   local root;
+- optional read-only energy access when declared: a system group receives `0440`
+  ownership on declared RAPL `energy_uj` counters and optional amdgpu hwmon power
+  attributes through udev, with no write or reset access;
 - default `scripts`, `identity` and `mailbell` packages installed only from
   pinned GitHub release assets verified against `SHA256SUMS` on x86-64-v3.
 
