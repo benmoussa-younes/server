@@ -69,11 +69,8 @@
   when: not ansible_check_mode
 
 - name: The chosen congestion control module is loaded at boot
-  ansible.builtin.copy:
-    content: |
-      {{ '# Managed by Ansible; do not edit.' }}
-      {{ '# SPDX-License-Identifier: AGPL-3.0-or-later' }}
-      {{ performance_tcp_congestion_control }}
+  ansible.builtin.template:
+    src: modules-load.conf.j2
     dest: "{{ performance_modules_load_file }}"
     owner: root
     group: root

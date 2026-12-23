@@ -5,6 +5,13 @@
   gather_facts: false
   vars_files:
     - ../../roles/performance/defaults/main.yml
+  vars:
+    performance_cpu_file_paths:
+      - cpu0/cpufreq/scaling_governor
+      - cpu1/cpufreq/scaling_governor
+      - cpu0/cpufreq/energy_performance_preference
+      - cpu1/cpufreq/energy_performance_preference
+      - cpufreq/boost
   tasks:
     - name: The performance argument specs are loaded
       ansible.builtin.include_vars:
@@ -139,6 +146,13 @@
       loop_control:
         label: "{{ item.item.path }}"
 
+    - name: The CPU files before the second run are recorded
+      ansible.builtin.stat:
+        path: "{{ performance_tmp.path }}/{{ item }}"
+      loop: "{{ performance_cpu_file_paths }}"
+      register: performance_before_second
+      changed_when: false
+
     - name: The declared CPU tuning is applied again idempotently
       ansible.builtin.include_role:
         name: performance
@@ -148,6 +162,43 @@
         performance_cpu_governor: performance
         performance_cpu_epp: performance
         performance_cpu_boost: true
+
+    - name: The CPU files after the second run are recorded
+      ansible.builtin.stat:
+        path: "{{ performance_tmp.path }}/{{ item }}"
+      loop: "{{ performance_cpu_file_paths }}"
+      register: performance_after_second
+      changed_when: false
+
+    - name: The second CPU application changes no file
+      ansible.builtin.assert:
+        that:
+          - item.1.stat.checksum == item.0.stat.checksum
+          - item.1.stat.mtime == item.0.stat.mtime
+      loop: >-
+        {{ performance_before_second.results
+           | zip(performance_after_second.results) | list }}
+      loop_control:
+        label: "{{ item.0.item }}"
+
+    - name: An unavailable governor fails
+      block:
+        - name: The CPU tuning runs with an unavailable governor
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: cpu.yml
+          vars:
+            performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
+            performance_cpu_governor: schedutil
+      rescue:
+        - name: The unavailable governor failure is recorded
+          ansible.builtin.set_fact:
+            performance_unavailable_governor_failed: true
+
+    - name: The unavailable governor is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_unavailable_governor_failed | default(false)
 
     - name: The energy-capped boost profile is applied
       ansible.builtin.include_role:

@@ -233,6 +233,25 @@
         that:
           - performance_energy_missing_member_failed | default(false)
 
+    - name: A relative udev rule path fails validation
+      block:
+        - name: The energy validation runs with a relative rule path
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: energy-validate.yml
+          vars:
+            performance_energy_group: energy
+            performance_energy_udev_rule_path: relative/60-performance-energy.rules
+      rescue:
+        - name: The relative rule path failure is recorded
+          ansible.builtin.set_fact:
+            performance_energy_relative_rule_failed: true
+
+    - name: The relative udev rule path is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_energy_relative_rule_failed | default(false)
+
     - name: A duplicate zone name fixture is declared
       ansible.builtin.set_fact:
         performance_energy_zone_dirs:
