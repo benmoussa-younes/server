@@ -5,6 +5,43 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-23
+
+### Added
+
+- `performance`: `performance_cpu_epp` and `performance_cpu_boost`
+  parameters; declared CPU governor, EPP and boost are applied and read back
+  on every online CPU, an empty or undeclared value keeps the host's choice,
+  and boost-off is opt-in and never a default.
+- `performance`: read-only energy access with `performance_energy_group`,
+  `performance_energy_group_members`, `performance_energy_rapl_zones`,
+  `performance_energy_gpu_hwmon` and `performance_energy_udev_rule_path`;
+  udev rules set `0440 root:<group>` on declared RAPL zones and optional
+  amdgpu hwmon power attributes, with group read and write-refusal readbacks
+  and no shell scripts.
+- `hardening`: `hardening_randomize_va_space` (default 2) declares the ASLR
+  sysctl; `hardening_perf_event_paranoid` accepts 1 to 4, never 0, default 3,
+  and its per-process versus system-wide `CAP_PERFMON` policy is documented.
+- `docs`: performance and energy parameter table, measured default and
+  boost-off tradeoff, deterministic energy measurement protocol and headless
+  iGPU runtime-PM/BIOS guidance.
+- `tests`: rootless parameter tests for CPU governor/EPP/boost, energy access
+  and hardening perf/ASLR states; run in CI.
+- `integrity`: optional energy udev rule path included in the baseline when
+  present.
+
+### Changed
+
+- `performance`: `performance_cpu_governor` is applied and read back across
+  every online CPU when declared instead of only asserted; empty still reports
+  the host governor.
+- `performance`: the TCP congestion-control modules-load file is rendered from
+  a template with the same content.
+- `docs`: role catalog, README, presentation and security policy describe the
+  energy tuning, read-only access and measurement controls.
+- `tests`: `CONTRIBUTING.md` documents the local test commands and CI runs
+  them.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
