@@ -66,11 +66,11 @@ net.ipv6.conf.default.accept_source_route = 0
 # from root via %pK.
 kernel.kptr_restrict = 2
 kernel.dmesg_restrict = 1
-# Unprivileged `perf_event_open` reaches the whole kernel, so `3` keeps it to
-# root and this product declares no profiler. A site that samples with `perf`
-# declares 1 through `hardening_perf_event_paranoid`: the file and the running
-# kernel then agree, where a kept `90-` drop-in used to alternate with this one
-# (measured 2026-12-01 on server-01 and server-02).
+# Unprivileged `perf_event_open` reaches the whole kernel, so `3` keeps it
+# denied for unprivileged users and this product declares no profiler. A site
+# that samples with `perf` declares 1 through `hardening_perf_event_paranoid`:
+# per-process profiling works at 1, system-wide `perf -a` needs root or
+# CAP_PERFMON, and 0 is never allowed. Behaviour at 3 is distribution-dependent.
 kernel.perf_event_paranoid = {{ hardening_perf_event_paranoid }}
 kernel.unprivileged_bpf_disabled = 2
 # io_uring is a large unprivileged attack surface and no service this product
@@ -108,7 +108,8 @@ fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
 fs.protected_fifos = 2
 fs.protected_regular = 2
-kernel.randomize_va_space = 2
+# Address-space layout randomisation, declared; 2 is full randomisation.
+kernel.randomize_va_space = {{ hardening_randomize_va_space }}
 # Harden the BPF JIT against spraying; a small cost, a real mitigation.
 net.core.bpf_jit_harden = 2
 

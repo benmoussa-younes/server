@@ -69,7 +69,10 @@ The product declares:
 - `pam_pwquality`, `pam_faillock`, a password lifetime and history, `su`
   restricted to an empty group and a sudo log file;
 - sysctl, module, auditd (loaded immutable), resource-limit hardening and an
-  optional GRUB password;
+  optional GRUB password; `kernel.perf_event_paranoid` defaults to 3 and is
+  never 0 (a site that samples with `perf` declares 1 and records the profile
+  deviation; per-process profiling works at 1 while system-wide `perf -a` needs
+  root or `CAP_PERFMON`), and `kernel.randomize_va_space` defaults to 2;
 - a local-only Exim transport and `bsd-mailx` with a validated local root alias,
   and a fail2ban nftables `sshd` jail that mails bans to local root;
 - a local encrypted restic backup with a weekly integrity check and a restore
