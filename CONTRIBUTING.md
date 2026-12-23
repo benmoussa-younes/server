@@ -58,8 +58,15 @@ scripts run tools/scripts/binaries/gate.scs
 The gate's `archive` check compares the tracked tree against `galaxy.yml`'s
 `build_ignore`, and the release script builds the collection and
 `verify-release.scs` inspects the archives, so a file that should not ship fails
-before the tag. CI runs the same linters plus `ansible-test sanity` and
-`ansible-playbook --syntax-check`.
+before the tag. CI runs the same linters plus `ansible-test sanity`,
+`ansible-playbook --syntax-check` and the local parameter tests:
+
+```sh
+ansible-playbook -i localhost, -c local tests/performance/cpu.yml
+ansible-playbook -i localhost, -c local --check tests/performance/cpu-check.yml
+ansible-playbook -i localhost, -c local tests/performance/energy.yml
+ansible-playbook -i localhost, -c local tests/hardening/parameters.yml
+```
 
 A change that touches the link, the firewall or the accounts is **not** proven
 by `--check`. Say what was measured, on which machine, and keep a console path.

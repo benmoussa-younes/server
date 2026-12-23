@@ -64,6 +64,13 @@ jobs:
       - name: YAML lint
         run: yamllint -c .yamllint roles playbooks inventories
 
+      - name: Run the local parameter tests
+        run: |
+          ansible-playbook -i localhost, -c local tests/performance/cpu.yml
+          ansible-playbook -i localhost, -c local --check tests/performance/cpu-check.yml
+          ansible-playbook -i localhost, -c local tests/performance/energy.yml
+          ansible-playbook -i localhost, -c local tests/hardening/parameters.yml
+
       - name: Check the licence map
         run: reuse lint
 
