@@ -233,6 +233,27 @@
         that:
           - performance_energy_missing_member_failed | default(false)
 
+    - name: A duplicate zone name fixture is declared
+      ansible.builtin.set_fact:
+        performance_energy_zone_dirs:
+          results:
+            - stdout_lines:
+                - /sys/class/powercap/intel-rapl:0:0/energy_uj
+                - /sys/class/powercap/intel-rapl:1:0/energy_uj
+
+    - name: A duplicate zone name resolves every energy file path
+      ansible.builtin.set_fact:
+        performance_energy_rapl_files: >-
+          {{ performance_energy_zone_dirs.results
+             | map(attribute='stdout_lines') | flatten | list }}
+
+    - name: The duplicate zone name produced one file per directory
+      ansible.builtin.assert:
+        that:
+          - >-
+            performance_energy_rapl_files
+            == ["/sys/class/powercap/intel-rapl:0:0/energy_uj", "/sys/class/powercap/intel-rapl:1:0/energy_uj"]
+
     - name: The disabled energy access configuration applies cleanly
       ansible.builtin.include_role:
         name: performance

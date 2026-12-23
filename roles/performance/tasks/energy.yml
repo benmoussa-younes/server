@@ -115,7 +115,7 @@
           for entry in /sys/class/powercap/*/name; do
             [ -f "$entry" ] || continue;
             if [ "$(cat "$entry")" = {{ item | quote }} ]; then
-              dirname "$entry";
+              printf '%s/energy_uj\n' "$(dirname "$entry")";
               found=1;
             fi;
           done;
@@ -142,8 +142,7 @@
       ansible.builtin.set_fact:
         performance_energy_rapl_files: >-
           {{ performance_energy_zone_dirs.results
-             | map(attribute='stdout') | map('trim')
-             | map('regex_replace', '$', '/energy_uj') | list }}
+             | map(attribute='stdout_lines') | flatten | list }}
       when: not ansible_check_mode
 
     - name: The declared RAPL energy files are checked
