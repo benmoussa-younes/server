@@ -9,6 +9,7 @@ hardening_kexec_load_disabled: true
 hardening_io_uring_disabled: 2
 
 hardening_perf_event_paranoid: 3
+hardening_randomize_va_space: 2
 
 hardening_ip_forward: 0
 

@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# SPDX-License-Identifier: AGPL-3.0-or-later
+{% for zone in performance_energy_rapl_zones %}
+ACTION=="add|change", SUBSYSTEM=="powercap", ATTR{name}=="{{ zone }}", RUN+="/usr/bin/chgrp {{ performance_energy_group }} /sys%p/energy_uj", RUN+="/usr/bin/chmod 0440 /sys%p/energy_uj"
+{% endfor %}
+{% if performance_energy_gpu_hwmon | bool %}
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="amdgpu", TEST=="power1_input", RUN+="/usr/bin/chgrp {{ performance_energy_group }} /sys%p/power1_input", RUN+="/usr/bin/chmod 0440 /sys%p/power1_input"
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="amdgpu", TEST=="power1_average", RUN+="/usr/bin/chgrp {{ performance_energy_group }} /sys%p/power1_average", RUN+="/usr/bin/chmod 0440 /sys%p/power1_average"
+{% endif %}

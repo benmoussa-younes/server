@@ -55,7 +55,7 @@ family.
 | Base and identity | `common`, `accounts`, `identity`, `journald`, `keyboard`, `shell` | Package baseline and periodic security upgrades, the one human account, the product name in os-release and on the login banner, journal retention, console keyboard, login shell and dashboard. |
 | Link, names, clock | `network`, `resolver`, `time` | The wired link under `systemd-networkd`, the stub resolver under `systemd-resolved`, one owner for the clock. |
 | Security | `security`, `hardening`, `mail`, `fail2ban`, `crypto` | nftables input default-deny with a failsafe, sshd, password and lockout policy, `su` restriction, sudo log file, sysctls, module lists, immutable auditd rules with low-space local mail, resource limits, kernel command line, optional GRUB password, local-only Exim + `bsd-mailx` with a validated local root alias, fail2ban nftables `sshd` jail, SSH algorithm lists and the OpenSSL policy. |
-| Resources | `performance` | Declared VM, I/O and TCP tuning, THP, CPU governor, D-Bus provider. |
+| Resources | `performance` | Declared VM, I/O and TCP tuning, THP, CPU governor/EPP/boost applied and verified per CPU, read-only energy access group and udev rules, D-Bus provider. |
 | Backup and integrity | `backup`, `integrity` | Local encrypted restic repository with timer, weekly check, restore proof and failure mail; SHA-256 baseline and daily root-run AIDE check over the paths the product writes (including mail/auditd/fail2ban) that mails changes or errors to local root. |
 | Default apps | `apps` | Pinned `scripts`, `identity` and `mailbell` installed from GitHub release assets verified against `SHA256SUMS` on x86-64-v3. |
 | Boot experience | `plymouth`, `branding` | Boot splash compiled into the initramfs, image behind the GRUB menu. |
@@ -68,12 +68,12 @@ read-only measure. The role catalog with the key variables is
 ## Security and compliance results
 
 Four complementary measures were taken on 2026-12-14 on the maintainer's two
-reference servers (`server-01`, `server-02`, Debian 13 trixie): Lynis 3.1.4,
-`debsecan`, OpenSCAP/OVAL with the pinned SSG 0.1.82 datastream (CIS Debian 13
-level 1 and ANSSI-BP-028 enhanced profiles), and an inspection of the effective
-state (sysctl, sshd, journald, auditd, PAM, mounts).
+reference servers (Debian 13 trixie): Lynis 3.1.4, `debsecan`, OpenSCAP/OVAL
+with the pinned SSG 0.1.82 datastream (CIS Debian 13 level 1 and ANSSI-BP-028
+enhanced profiles), and an inspection of the effective state (sysctl, sshd,
+journald, auditd, PAM, mounts).
 
-| Measure | server-01 | server-02 |
+| Measure | Reference server 1 | Reference server 2 |
 |---|---|---|
 | CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % score (305 pass) | 99.99 % score (303 pass) |
 | ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % score (198 pass) | 100 % score (197 pass) |
@@ -98,6 +98,79 @@ How to read these figures:
 - The collection's own `audit` playbook is a different measure: it reads the
   state the roles declare and writes a JSON report. The OpenSCAP, Lynis and
   `debsecan` scanners are not part of the collection.
+
+## Performance and energy tuning
+
+- Every performance value is a declared parameter; an empty or undeclared value keeps the host's own choice.
+- CPU governor, EPP and boost are applied and read back on every online CPU; a VM with no cpufreq interface is skipped cleanly.
+- The measured production choice is a site declaration, not a product default: set it in the site inventory.
+- `boost: false` is the opt-in energy-capped profile and is never the default.
+
+| Parameter | Default | Example site value |
+|---|---|---|
+| `performance_cpu_governor` | `""` (report only) | `powersave` |
+| `performance_cpu_epp` | `""` | `performance` |
+| `performance_cpu_boost` | undeclared (`null`) | `true` (`false` opt-in) |
+| `performance_thp` | `madvise` | `madvise` |
+| `performance_energy_group` | `""` (disabled) | `energy` |
+| `performance_energy_group_members` | `[]` | `[monitor]` |
+| `performance_energy_rapl_zones` | `[package-0, core]` | `[package-0, core]` |
+| `performance_energy_gpu_hwmon` | `false` | `true` |
+| `performance_energy_udev_rule_path` | `/etc/udev/rules.d/60-performance-energy.rules` | same |
+| `hardening_perf_event_paranoid` | `3` | `1` (recorded deviation) |
+| `hardening_randomize_va_space` | `2` | `2` |
+
+```yaml
+performance_cpu_governor: powersave
+performance_cpu_epp: performance
+performance_cpu_boost: true
+performance_thp: madvise
+performance_energy_group: energy
+performance_energy_group_members: [monitor]
+performance_energy_rapl_zones: [package-0, core]
+performance_energy_gpu_hwmon: true
+hardening_perf_event_paranoid: 1
+hardening_randomize_va_space: 2
+```
+
+### Measured reference results
+
+- Workload: 120 s memory-bound `text order` on two AMD reference servers (Ryzen 5 5600G and Ryzen 7 5700G), cumulative package RAPL checkpoints at 10, 60, 90 and 120 s.
+- Measured default (`powersave`, EPP `performance`, boost on, THP `madvise`): 1798 J / 0.311 GiB/s / 48.2 J/GiB and 2108 J / 0.313 GiB/s / 56.1 J/GiB; CPU 38–54 °C, no thermal throttle.
+- Boost off (`performance_cpu_boost: false`): 1422 J / 0.288 GiB/s / 41.2 J/GiB and 1415 J / 0.281 GiB/s / 42.0 J/GiB; -21 % / -33 % package joules at -7 % / -10 % throughput.
+- Other EPP values were within about 1–5 % worse energy and not faster; do not switch defaults to the performance governor.
+- Use boost off only for batch, thermal or energy-budget profiles; never as the default for latency-sensitive services.
+
+### Energy access
+
+- `performance_energy_group` empty disables the mechanism and removes the managed rule; a non-empty group receives read-only `0440 root:<group>` access.
+- Declared RAPL `energy_uj` zones and, when `performance_energy_gpu_hwmon` is true, present amdgpu hwmon `power1_input`/`power1_average` attributes are exposed by udev rules calling `chgrp` and `chmod` directly; no shell script is installed.
+- The group has no write or reset access; counters are never reset.
+- RAPL reports component energy, not whole-server AC power; GPU PPT is a separate sensor and is recorded separately.
+- `hardening_perf_event_paranoid` stays `3` by default and `0` is never allowed; at `1`, per-process profiling works while system-wide `perf -a` needs root or `CAP_PERFMON` (or an ambient-capability service), and a site records its profile deviation.
+
+### Energy measurement protocol
+
+- Record cumulative package and core RAPL microjoules at 10, 60, 90 and 120 s checkpoints, idle watts, 90–120 s steady-state J/GiB, throughput, CPU and GPU temperatures, frequency and throttle evidence, GPU PPT separately, failed runs, a fair sink and restored host state.
+- Wrap-safe delta: `ΔµJ = C - P` if `C >= P` else `C + R - P`, with `C` current, `P` previous and `R = max_energy_range_uj`; valid for at most one wrap; never reset the counter.
+- Conversions and cost:
+
+```text
+J = µJ / 1e6
+W = ΔµJ * 1000 / Δt_ns
+J/GiB = J * 2^30 / bytes
+kWh = J / 3.6e6
+cost = kWh * tariff
+carbon = kWh * intensity
+```
+
+- Subtract idle only for marginal workload energy, repeat runs and report the median; never claim RAPL is whole-server AC power.
+
+### Headless iGPU
+
+- Headless amdgpu iGPU runtime PM and BIOS disable are owner decisions; a 4 s `power/control=auto` probe did not suspend the iGPU.
+- The product installs no persistent module blacklist or unbind.
+- Record GPU PPT separately from package RAPL and verify sensor units; do not claim about 10 W savings until measured with restored state and verified units.
 
 ## Usage
 

@@ -1,0 +1,125 @@
+---
+- name: The hardening perf and address-space parameters validate and render
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../roles/hardening/defaults/main.yml
+  tasks:
+    - name: The hardening argument specs are loaded
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../roles/hardening/meta/argument_specs.yml"
+        name: hardening_meta
+
+    - name: The hardening defaults keep perf paranoid 3 and ASLR 2
+      ansible.builtin.assert:
+        that:
+          - hardening_perf_event_paranoid == 3
+          - hardening_randomize_va_space == 2
+
+    - name: The hardening defaults pass validation
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ hardening_meta.argument_specs.main.options }}"
+        provided_arguments:
+          hardening_perf_event_paranoid: 3
+          hardening_randomize_va_space: 2
+
+    - name: A declared perf paranoid 1 and ASLR 1 pass validation
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ hardening_meta.argument_specs.main.options }}"
+        provided_arguments:
+          hardening_perf_event_paranoid: 1
+          hardening_randomize_va_space: 1
+
+    - name: A declared perf paranoid 0 is rejected
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ hardening_meta.argument_specs.main.options }}"
+        provided_arguments:
+          hardening_perf_event_paranoid: 0
+      register: hardening_invalid_perf_zero
+      ignore_errors: true
+      changed_when: false
+
+    - name: The perf paranoid 0 rejection held
+      ansible.builtin.assert:
+        that:
+          - hardening_invalid_perf_zero is failed
+
+    - name: A negative perf paranoid is rejected
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ hardening_meta.argument_specs.main.options }}"
+        provided_arguments:
+          hardening_perf_event_paranoid: -1
+      register: hardening_invalid_perf_negative
+      ignore_errors: true
+      changed_when: false
+
+    - name: The negative perf paranoid rejection held
+      ansible.builtin.assert:
+        that:
+          - hardening_invalid_perf_negative is failed
+
+    - name: An invalid address-space randomisation is rejected
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ hardening_meta.argument_specs.main.options }}"
+        provided_arguments:
+          hardening_randomize_va_space: 3
+      register: hardening_invalid_aslr
+      ignore_errors: true
+      changed_when: false
+
+    - name: The invalid address-space randomisation rejection held
+      ansible.builtin.assert:
+        that:
+          - hardening_invalid_aslr is failed
+
+    - name: The hardening template test directory is created
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: server-hardening-parameters-
+      register: hardening_tmp
+
+    - name: The default hardening sysctl declarations are rendered
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../../roles/hardening/templates/sysctl-hardening.conf.j2"
+        dest: "{{ hardening_tmp.path }}/sysctl-hardening.conf"
+        mode: "0644"
+      vars:
+        ansible_managed: Ansible managed
+
+    - name: The default hardening sysctl declarations are read
+      ansible.builtin.slurp:
+        src: "{{ hardening_tmp.path }}/sysctl-hardening.conf"
+      register: hardening_default_rendered
+
+    - name: The default render keeps perf paranoid 3 and ASLR 2
+      ansible.builtin.assert:
+        that:
+          - "'kernel.perf_event_paranoid = 3' in (hardening_default_rendered.content | b64decode)"
+          - "'kernel.randomize_va_space = 2' in (hardening_default_rendered.content | b64decode)"
+
+    - name: The declared hardening sysctl declarations are rendered
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../../roles/hardening/templates/sysctl-hardening.conf.j2"
+        dest: "{{ hardening_tmp.path }}/sysctl-hardening-declared.conf"
+        mode: "0644"
+      vars:
+        ansible_managed: Ansible managed
+        hardening_perf_event_paranoid: 1
+        hardening_randomize_va_space: 1
+
+    - name: The declared hardening sysctl declarations are read
+      ansible.builtin.slurp:
+        src: "{{ hardening_tmp.path }}/sysctl-hardening-declared.conf"
+      register: hardening_declared_rendered
+
+    - name: The declared render carries perf paranoid 1 and ASLR 1
+      ansible.builtin.assert:
+        that:
+          - "'kernel.perf_event_paranoid = 1' in (hardening_declared_rendered.content | b64decode)"
+          - "'kernel.randomize_va_space = 1' in (hardening_declared_rendered.content | b64decode)"
+
+    - name: The hardening template test directory is removed
+      ansible.builtin.file:
+        path: "{{ hardening_tmp.path }}"
+        state: absent

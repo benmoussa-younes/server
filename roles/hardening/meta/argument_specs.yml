@@ -37,11 +37,21 @@ argument_specs:
       hardening_perf_event_paranoid:
         type: int
         required: false
-        choices: [-1, 0, 1, 2, 3]
+        choices: [1, 2, 3, 4]
         description: >-
-          `kernel.perf_event_paranoid`: 3 keeps unprivileged `perf_event_open`
-          to root, the hardened default. A site that samples with `perf`
-          declares 1 and says why. The value is asserted on the running kernel.
+          `kernel.perf_event_paranoid`: 3 is the product default and 0 is never
+          allowed. A site that samples with `perf` declares 1 and records the
+          profile deviation: per-process profiling works at 1 while system-wide
+          `perf -a` needs root or CAP_PERFMON (or an ambient-capability
+          service), not a lower sysctl. Behaviour at 3 is distribution-dependent;
+          the value is asserted on the running kernel.
+      hardening_randomize_va_space:
+        type: int
+        required: false
+        choices: [0, 1, 2]
+        description: >-
+          `kernel.randomize_va_space`: 2 is the full address-space layout
+          randomisation default.
       hardening_ip_forward:
         type: int
         required: false

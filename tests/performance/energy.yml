@@ -1,0 +1,302 @@
+---
+- name: The performance energy access parameters declare, validate and render
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../roles/performance/defaults/main.yml
+  tasks:
+    - name: The performance argument specs are loaded
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../roles/performance/meta/argument_specs.yml"
+        name: performance_meta
+
+    - name: The energy access defaults are disabled
+      ansible.builtin.assert:
+        that:
+          - performance_energy_group == ""
+          - performance_energy_group_members == []
+          - performance_energy_rapl_zones == ["package-0", "core"]
+          - performance_energy_gpu_hwmon == false
+          - >-
+            performance_energy_udev_rule_path
+            == "/etc/udev/rules.d/60-performance-energy.rules"
+
+    - name: The declared energy access values pass validation
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ performance_meta.argument_specs.main.options }}"
+        provided_arguments:
+          performance_energy_group: energy
+          performance_energy_group_members:
+            - root
+          performance_energy_rapl_zones:
+            - package-0
+            - core
+          performance_energy_gpu_hwmon: true
+          performance_energy_udev_rule_path: /etc/udev/rules.d/60-performance-energy.rules
+
+    - name: The disabled energy access defaults pass validation
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ performance_meta.argument_specs.main.options }}"
+        provided_arguments:
+          performance_energy_group: ""
+          performance_energy_group_members: []
+          performance_energy_rapl_zones:
+            - package-0
+            - core
+          performance_energy_gpu_hwmon: false
+          performance_energy_udev_rule_path: /etc/udev/rules.d/60-performance-energy.rules
+
+    - name: An invalid GPU hwmon type is rejected
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ performance_meta.argument_specs.main.options }}"
+        provided_arguments:
+          performance_energy_gpu_hwmon: maybe
+      register: performance_energy_invalid_gpu
+      ignore_errors: true
+      changed_when: false
+
+    - name: The invalid GPU hwmon type failed validation
+      ansible.builtin.assert:
+        that:
+          - performance_energy_invalid_gpu is failed
+
+    - name: The energy test directory is created
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: server-performance-energy-
+      register: performance_energy_tmp
+
+    - name: The energy udev rule without GPU hwmon is rendered
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../../roles/performance/templates/energy-access-udev.j2"
+        dest: "{{ performance_energy_tmp.path }}/rules-no-gpu"
+        mode: "0644"
+      vars:
+        performance_energy_group: energy
+        performance_energy_rapl_zones:
+          - package-0
+          - core
+        performance_energy_gpu_hwmon: false
+      register: performance_energy_render_no_gpu
+
+    - name: The energy udev rule without GPU hwmon is read
+      ansible.builtin.slurp:
+        src: "{{ performance_energy_tmp.path }}/rules-no-gpu"
+      register: performance_energy_no_gpu_content
+
+    - name: The RAPL zones render read-only group rules and no hwmon rule
+      ansible.builtin.assert:
+        that:
+          - >-
+            'SUBSYSTEM=="powercap", ATTR{name}=="package-0"'
+            in (performance_energy_no_gpu_content.content | b64decode)
+          - >-
+            'SUBSYSTEM=="powercap", ATTR{name}=="core"'
+            in (performance_energy_no_gpu_content.content | b64decode)
+          - >-
+            '/usr/bin/chgrp energy /sys%p/energy_uj'
+            in (performance_energy_no_gpu_content.content | b64decode)
+          - >-
+            '/usr/bin/chmod 0440 /sys%p/energy_uj'
+            in (performance_energy_no_gpu_content.content | b64decode)
+          - "'hwmon' not in (performance_energy_no_gpu_content.content | b64decode)"
+
+    - name: The energy udev rule with GPU hwmon is rendered
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../../roles/performance/templates/energy-access-udev.j2"
+        dest: "{{ performance_energy_tmp.path }}/rules-gpu"
+        mode: "0644"
+      vars:
+        performance_energy_group: energy_read
+        performance_energy_rapl_zones:
+          - package-0
+          - dram
+        performance_energy_gpu_hwmon: true
+      register: performance_energy_render_gpu
+
+    - name: The energy udev rule with GPU hwmon is read
+      ansible.builtin.slurp:
+        src: "{{ performance_energy_tmp.path }}/rules-gpu"
+      register: performance_energy_gpu_content
+
+    - name: The declared zones and GPU attributes render 0440 rules
+      ansible.builtin.assert:
+        that:
+          - >-
+            'ATTR{name}=="package-0"'
+            in (performance_energy_gpu_content.content | b64decode)
+          - >-
+            'ATTR{name}=="dram"'
+            in (performance_energy_gpu_content.content | b64decode)
+          - >-
+            'ATTR{name}=="amdgpu", TEST=="power1_input"'
+            in (performance_energy_gpu_content.content | b64decode)
+          - >-
+            'ATTR{name}=="amdgpu", TEST=="power1_average"'
+            in (performance_energy_gpu_content.content | b64decode)
+          - >-
+            '/usr/bin/chgrp energy_read /sys%p/power1_input'
+            in (performance_energy_gpu_content.content | b64decode)
+          - >-
+            '/usr/bin/chmod 0440 /sys%p/power1_average'
+            in (performance_energy_gpu_content.content | b64decode)
+
+    - name: The declared energy access configuration validates
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: energy-validate.yml
+      vars:
+        performance_energy_group: energy
+        performance_energy_group_members:
+          - root
+        performance_energy_rapl_zones:
+          - package-0
+          - core
+        performance_energy_gpu_hwmon: true
+        performance_energy_udev_rule_path: "{{ performance_energy_tmp.path }}/rules"
+
+    - name: An invalid energy group name fails validation
+      block:
+        - name: The energy validation runs with an invalid group
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: energy-validate.yml
+          vars:
+            performance_energy_group: "Bad Group"
+      rescue:
+        - name: The invalid group failure is recorded
+          ansible.builtin.set_fact:
+            performance_energy_invalid_group_failed: true
+
+    - name: The invalid energy group name is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_energy_invalid_group_failed | default(false)
+
+    - name: An unsafe RAPL zone name fails validation
+      block:
+        - name: The energy validation runs with an unsafe zone
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: energy-validate.yml
+          vars:
+            performance_energy_group: energy
+            performance_energy_rapl_zones:
+              - "core;rm"
+      rescue:
+        - name: The unsafe zone failure is recorded
+          ansible.builtin.set_fact:
+            performance_energy_invalid_zone_failed: true
+
+    - name: The unsafe RAPL zone name is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_energy_invalid_zone_failed | default(false)
+
+    - name: GPU hwmon without an energy group fails validation
+      block:
+        - name: The energy validation runs with GPU hwmon and no group
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: energy-validate.yml
+          vars:
+            performance_energy_group: ""
+            performance_energy_gpu_hwmon: true
+      rescue:
+        - name: The GPU without group failure is recorded
+          ansible.builtin.set_fact:
+            performance_energy_gpu_without_group_failed: true
+
+    - name: GPU hwmon without an energy group is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_energy_gpu_without_group_failed | default(false)
+
+    - name: A missing energy group member fails validation
+      block:
+        - name: The energy validation runs with a missing member
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: energy-validate.yml
+          vars:
+            performance_energy_group: energy
+            performance_energy_group_members:
+              - definitely_no_such_account
+      rescue:
+        - name: The missing member failure is recorded
+          ansible.builtin.set_fact:
+            performance_energy_missing_member_failed: true
+
+    - name: The missing energy group member is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_energy_missing_member_failed | default(false)
+
+    - name: A relative udev rule path fails validation
+      block:
+        - name: The energy validation runs with a relative rule path
+          ansible.builtin.include_role:
+            name: performance
+            tasks_from: energy-validate.yml
+          vars:
+            performance_energy_group: energy
+            performance_energy_udev_rule_path: relative/60-performance-energy.rules
+      rescue:
+        - name: The relative rule path failure is recorded
+          ansible.builtin.set_fact:
+            performance_energy_relative_rule_failed: true
+
+    - name: The relative udev rule path is rejected
+      ansible.builtin.assert:
+        that:
+          - performance_energy_relative_rule_failed | default(false)
+
+    - name: A duplicate zone name fixture is declared
+      ansible.builtin.set_fact:
+        performance_energy_zone_dirs:
+          results:
+            - stdout_lines:
+                - /sys/class/powercap/intel-rapl:0:0/energy_uj
+                - /sys/class/powercap/intel-rapl:1:0/energy_uj
+
+    - name: A duplicate zone name resolves every energy file path
+      ansible.builtin.set_fact:
+        performance_energy_rapl_files: >-
+          {{ performance_energy_zone_dirs.results
+             | map(attribute='stdout_lines') | flatten | list }}
+
+    - name: The duplicate zone name produced one file per directory
+      ansible.builtin.assert:
+        that:
+          - >-
+            performance_energy_rapl_files
+            == ["/sys/class/powercap/intel-rapl:0:0/energy_uj", "/sys/class/powercap/intel-rapl:1:0/energy_uj"]
+
+    - name: The disabled energy access configuration applies cleanly
+      ansible.builtin.include_role:
+        name: performance
+        tasks_from: energy.yml
+      vars:
+        performance_energy_group: ""
+        performance_energy_group_members: []
+        performance_energy_rapl_zones:
+          - package-0
+          - core
+        performance_energy_gpu_hwmon: false
+        performance_energy_udev_rule_path: "{{ performance_energy_tmp.path }}/rules-disabled"
+
+    - name: The disabled energy udev rule is absent
+      ansible.builtin.stat:
+        path: "{{ performance_energy_tmp.path }}/rules-disabled"
+      register: performance_energy_disabled_stat
+
+    - name: The disabled energy access installs no rule
+      ansible.builtin.assert:
+        that:
+          - not performance_energy_disabled_stat.stat.exists
+
+    - name: The energy test directory is removed
+      ansible.builtin.file:
+        path: "{{ performance_energy_tmp.path }}"
+        state: absent

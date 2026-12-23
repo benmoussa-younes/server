@@ -1,8 +1,4 @@
 ---
-# The server's declared tuning. Every value is a choice, and the role proves the
-# declaration reached the running kernel by reading the keys back.
-# It declares `vm.*` only and asserts the hardening file's keys are untouched.
-
 - name: The host uses systemd
   ansible.builtin.assert:
     that:
@@ -19,17 +15,12 @@
   notify: Apply the kernel settings
 
 - name: The declared keys are read back
-  # The template above is SIMULATED in check mode, so the file does not exist
-  # there: reading it would fail. Read and assert only where the file is real.
   ansible.builtin.command:
     cmd: grep -hoE '^[a-z0-9_.]+' {{ performance_sysctl_file }}
   register: performance_keys
   changed_when: false
   when: not ansible_check_mode
 
-# Sysctl precedence is by file name, not play order. If this file ever declared
-# a `net.*`/`kernel.*` key it would quietly fight `60-hardening.conf` and one of
-# them would be wrong without anyone seeing it.
 - name: The tuning never touches a hardening key
   ansible.builtin.assert:
     that:
@@ -42,8 +33,6 @@
   when: not ansible_check_mode
 
 - name: A congestion control other than bbr is assumed in the kernel
-  # Only bbr has a module this role knows how to name. Anything else is left to
-  # the kernel, which is what the empty default (cubic on the current Debian release) means.
   ansible.builtin.assert:
     that:
       - performance_tcp_congestion_control in ['', 'bbr', 'cubic', 'reno']
@@ -80,13 +69,8 @@
   when: not ansible_check_mode
 
 - name: The chosen congestion control module is loaded at boot
-  # `sysctl --system` runs after `systemd-modules-load`, so a module named here
-  # exists by the time the value is written.
-  ansible.builtin.copy:
-    content: |
-      # Managed by Ansible; do not edit.
-      # SPDX-License-Identifier: AGPL-3.0-or-later
-      {{ performance_tcp_congestion_control }}
+  ansible.builtin.template:
+    src: modules-load.conf.j2
     dest: "{{ performance_modules_load_file }}"
     owner: root
     group: root
@@ -121,9 +105,6 @@
 - name: The declared settings are applied now
   ansible.builtin.meta: flush_handlers
 
-# The role writes two files; the kernel is the authority. Each pair is read from
-# `/proc/sys` and compared, so a package drop-in or `/etc/sysctl.conf` that wins
-# a key is a failure, not a silent drift.
 - name: The declared tuning is read from both files
   ansible.builtin.slurp:
     src: "{{ item }}"
@@ -165,49 +146,11 @@
     label: "{{ item.item.0 }}"
   when: not ansible_check_mode
 
-# A VM has no cpufreq interface; asserting a governor there is a false failure.
-# Detect and skip cleanly. On bare metal, assert — never write — so the role
-# reports drift instead of fighting whatever set the governor.
-- name: The CPU frequency interface is present
-  ansible.builtin.stat:
-    path: "{{ performance_cpufreq_path }}"
-  register: performance_cpufreq
+- name: The CPU frequency tuning is managed
+  ansible.builtin.import_tasks: cpu.yml
 
-- name: The governor is read
-  ansible.builtin.slurp:
-    src: "{{ performance_cpufreq_path }}"
-  register: performance_governor
-  when: performance_cpufreq.stat.exists
-
-- name: The governor is reported
-  # No declared governor: the machine keeps its own, and the role says which one
-  # it is so a drift is visible without failing a correct host.
-  ansible.builtin.debug:
-    msg: >-
-      {{ inventory_hostname }}: governor
-      {{ performance_governor.content | b64decode | trim }}
-      (none declared; set `performance_cpu_governor` to make it a checked
-      property).
-  when:
-    - performance_cpufreq.stat.exists
-    - performance_cpu_governor | length == 0
-
-- name: The governor is the declared one
-  ansible.builtin.assert:
-    that:
-      - (performance_governor.content | b64decode | trim) == performance_cpu_governor
-    fail_msg: >-
-      {{ inventory_hostname }} runs
-      {{ performance_governor.content | b64decode | trim }}, not the declared
-      {{ performance_cpu_governor }}.
-  when:
-    - performance_cpufreq.stat.exists
-    - performance_cpu_governor | length > 0
-
-- name: No CPU frequency interface is a clean skip
-  ansible.builtin.debug:
-    msg: "{{ inventory_hostname }}: no cpufreq interface (a VM); nothing to assert."
-  when: not performance_cpufreq.stat.exists
+- name: The energy access is managed
+  ansible.builtin.import_tasks: energy.yml
 
 - name: The observing tools are present
   ansible.builtin.apt:
@@ -216,12 +159,6 @@
     cache_valid_time: 3600
   when: performance_observe_packages | length > 0
 
-# The D-Bus provider. Installing `dbus-broker` ships only `dbus-broker.service`;
-# Debian's `dbus` package keeps owning `/usr/lib/systemd/system/dbus.service`,
-# whose `ExecStart` names `dbus-daemon`. The broker therefore replaces the bus
-# only through an override of THIS unit (measured on Debian: `dpkg-deb -c
-# dbus-broker_37-2_amd64.deb` carries no `dbus.service`). Without the override
-# the daemon keeps running and the claim in the documentation would be false.
 - name: The chosen D-Bus provider is present
   ansible.builtin.apt:
     name: "{{ 'dbus-broker' if performance_dbus_provider == 'broker' else 'dbus' }}"
@@ -234,10 +171,6 @@
   register: performance_dbus_override_before
 
 - name: The override aliases dbus.service to the broker when it is chosen
-  # The alias goes to `dbus-broker.service`, NOT to `/dev/null`: masking the
-  # unit would leave the system bus with no provider at all. Upstream ships the
-  # same alias, and the Debian package expects it (measured on Debian:
-  # `dbus-broker` carries no `dbus.service`, and `dbus` owns the daemon one).
   ansible.builtin.file:
     src: /usr/lib/systemd/system/dbus-broker.service
     dest: "{{ performance_dbus_override }}"
@@ -256,18 +189,11 @@
   notify: Reload systemd
 
 - name: The provider override is read back
-  # Read AFTER the change: an assert on a pre-change fact would fail the first
-  # run of a machine that is being brought to the chosen provider.
   ansible.builtin.stat:
     path: "{{ performance_dbus_override }}"
   register: performance_dbus_override_stat
 
 - name: The configured provider is the chosen one
-  # A post-condition on a real change. In check mode the `file` task above only
-  # reports what it would do, so the override is still absent and asserting on
-  # it would fail a correct dry run -- the same defect the backup and hardening
-  # timers had. The intent is already visible in the diff; the assert runs where
-  # it can be true.
   ansible.builtin.assert:
     that:
       - >-
