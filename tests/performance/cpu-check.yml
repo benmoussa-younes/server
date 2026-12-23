@@ -45,8 +45,6 @@
         tasks_from: cpu.yml
       vars:
         performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
-        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
-        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
         performance_cpu_governor: performance
         performance_cpu_epp: performance
         performance_cpu_boost: true

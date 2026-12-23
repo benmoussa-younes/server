@@ -27,8 +27,10 @@ performance_cpu_governor: ""
 performance_cpu_epp: ""
 performance_cpu_boost: null
 performance_cpufreq_path: /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
-performance_cpufreq_boost_path: /sys/devices/system/cpu/cpufreq/boost
-performance_intel_pstate_no_turbo_path: /sys/devices/system/intel_pstate/no_turbo
+performance_cpufreq_boost_path: >-
+  {{ performance_cpufreq_path | dirname | dirname | dirname }}/cpufreq/boost
+performance_intel_pstate_no_turbo_path: >-
+  {{ performance_cpufreq_path | dirname | dirname | dirname }}/intel_pstate/no_turbo
 
 performance_observe_packages:
   - ethtool

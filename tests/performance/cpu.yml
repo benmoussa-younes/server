@@ -18,6 +18,8 @@
           - performance_cpu_epp == ""
           - performance_cpu_boost is none
           - performance_thp == "madvise"
+          - performance_cpufreq_boost_path == "/sys/devices/system/cpu/cpufreq/boost"
+          - performance_intel_pstate_no_turbo_path == "/sys/devices/system/cpu/intel_pstate/no_turbo"
 
     - name: The declared CPU tuning values pass validation
       ansible.builtin.validate_argument_spec:
@@ -28,7 +30,7 @@
           performance_cpu_boost: true
           performance_cpufreq_path: /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
           performance_cpufreq_boost_path: /sys/devices/system/cpu/cpufreq/boost
-          performance_intel_pstate_no_turbo_path: /sys/devices/system/intel_pstate/no_turbo
+          performance_intel_pstate_no_turbo_path: /sys/devices/system/cpu/intel_pstate/no_turbo
 
     - name: The undeclared boost default passes validation
       ansible.builtin.validate_argument_spec:
@@ -88,8 +90,6 @@
         tasks_from: cpu.yml
       vars:
         performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
-        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
-        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
 
     - name: The default run leaves the CPU files untouched
       ansible.builtin.slurp:
@@ -116,8 +116,6 @@
         tasks_from: cpu.yml
       vars:
         performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
-        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
-        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
         performance_cpu_governor: performance
         performance_cpu_epp: performance
         performance_cpu_boost: true
@@ -147,8 +145,6 @@
         tasks_from: cpu.yml
       vars:
         performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
-        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
-        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
         performance_cpu_governor: performance
         performance_cpu_epp: performance
         performance_cpu_boost: true
@@ -159,8 +155,6 @@
         tasks_from: cpu.yml
       vars:
         performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
-        performance_cpufreq_boost_path: "{{ performance_tmp.path }}/cpufreq/boost"
-        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
         performance_cpu_governor: performance
         performance_cpu_epp: performance
         performance_cpu_boost: false
@@ -182,7 +176,6 @@
       vars:
         performance_cpufreq_path: "{{ performance_tmp.path }}/cpu0/cpufreq/scaling_governor"
         performance_cpufreq_boost_path: "{{ performance_tmp.path }}/missing-boost"
-        performance_intel_pstate_no_turbo_path: "{{ performance_tmp.path }}/intel_pstate/no_turbo"
         performance_cpu_governor: performance
         performance_cpu_epp: performance
         performance_cpu_boost: false
