@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-25
+
+### Changed
+
+- `branding`: the GRUB image is the clean waves background without the mark,
+  divider or text.
+- `plymouth`: the Server mark is centred on the clean waves background; the
+  product name is no longer drawn under the mark, and the boot, shutdown and
+  reboot messages, the update status handling and the LUKS password prompt are
+  unchanged.
+
 ## [0.7.0] - 2026-12-23
 
 ### Added
@@ -532,6 +543,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The integrity role records a SHA-256 baseline of the files the product writes
   outside a package.
 
+[0.7.1]: https://github.com/benmoussa-younes/server/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/benmoussa-younes/server/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/benmoussa-younes/server/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/benmoussa-younes/server/compare/v0.5.0...v0.5.1

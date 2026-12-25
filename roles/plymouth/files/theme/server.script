@@ -1,9 +1,4 @@
 #  server.script - boot splash using script plugin
-#
-#  The Workstation Edition splash (softwaves), with this product's mark and
-#  name: the two editions boot with the same screen, and the mark and the line
-#  under it are what tell them apart. A site that renames the product edits the
-#  `product_name` line below; nothing else here is product-specific.
 # 
 #  Copyright (C) 2009 Canonical Ltd.
 #  Copyright © 2010-2016 Aurélien Couderc <coucouf@debian.org>
@@ -35,7 +30,7 @@
 DEBIAN_POS_PCT.y = 0.65; # Debian image position in % of screen height
 DEBIAN_HEIGHT_PCT = 0.07; # Debian image height in % of smallest screen dimension
 LOGO_CENTER_PCT.x = 0.5; # Debian swirl image position in % of screen height & width
-LOGO_CENTER_PCT.y = 0.442;
+LOGO_CENTER_PCT.y = 0.5;
 LOGO_SIZE_PCT = 0.18; # Debian swirl image size in % of smallest screen dimension
 
 #------------------------------- Globals -------------------------------------------
@@ -176,17 +171,6 @@ logo_glow[0] = logo_glow.Scale(logo_glow.GetWidth()  * logo_glow_scale_factor,
 logo_glow_sprite = Sprite();
 logo_glow_sprite.SetPosition(logo_pos.x, logo_pos.y, -60);
 logo_glow_sprite.SetImage(logo_glow[0]);
-
-#------------------------------- Product name -------------------------------
-# Under the mark, in the tinted emerald the messages use. The name is static
-# because the asset is compiled into the initramfs, where no file is read.
-product_name = ImageFromTintedText ("Server Edition");
-product_name_sprite = Sprite (product_name);
-product_name_sprite.SetPosition (Window.GetWidth () / 2 - product_name.GetWidth () / 2,
-                                 logo_pos.y + logo_size + 16,
-                                 -55);
-
-
 
 #------------------------------String functions-------------------------------
 
